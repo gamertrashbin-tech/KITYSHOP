@@ -1,0 +1,296 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   ONLINE SHOP — Black & Orange design tokens (Apple-style dark UI)
+   The whole site is restyled by remapping the Tailwind colour scales once,
+   so every component (bg / text / border / gradient / shadow) follows the new
+   theme automatically. Each ramp keeps its 50 → 950 structure, so contrast
+   ratios and opacity modifiers (/10, /20, …) keep working as before.
+   ========================================================================== */
+
+@theme {
+  /* Neutrals → true black / Apple graphite (page background & body text) */
+  --color-slate-50: #f5f5f7;
+  --color-slate-100: #ebebf0;
+  --color-slate-200: #d6d6db;
+  --color-slate-300: #b9b9c0;
+  --color-slate-400: #8e8e93;
+  --color-slate-500: #7c7c81;
+  --color-slate-600: #5e5e63;
+  --color-slate-700: #3a3a3c;
+  --color-slate-800: #2c2c2e;
+  --color-slate-900: #1d1d1f;
+  --color-slate-950: #000000;
+
+  /* Primary accent → Apple orange (#FF9500) */
+  --color-emerald-50: #fff8f0;
+  --color-emerald-100: #ffefdb;
+  --color-emerald-200: #ffdfb8;
+  --color-emerald-300: #ffc685;
+  --color-emerald-400: #ffab4d;
+  --color-emerald-500: #ff9500;
+  --color-emerald-600: #f28400;
+  --color-emerald-700: #cc6b00;
+  --color-emerald-800: #a35300;
+  --color-emerald-900: #7a3f00;
+  --color-emerald-950: #3a1e00;
+
+  /* Warning / highlight → amber-orange (a touch deeper than the accent) */
+  --color-amber-50: #fff9ee;
+  --color-amber-100: #fff2d6;
+  --color-amber-200: #ffe4ac;
+  --color-amber-300: #ffd176;
+  --color-amber-400: #ffbe3f;
+  --color-amber-500: #ffa800;
+  --color-amber-600: #ee9700;
+  --color-amber-700: #c67a00;
+  --color-amber-800: #9c5f00;
+  --color-amber-900: #774900;
+  --color-amber-950: #3b2300;
+
+  /* Success / positive stats → golden tangerine */
+  --color-teal-50: #fffbf2;
+  --color-teal-100: #fff5e0;
+  --color-teal-200: #ffe9c2;
+  --color-teal-300: #ffd79a;
+  --color-teal-400: #ffc46b;
+  --color-teal-500: #ffb13a;
+  --color-teal-600: #f09e1f;
+  --color-teal-700: #cb8113;
+  --color-teal-800: #a2640e;
+  --color-teal-900: #7c4d0b;
+  --color-teal-950: #3d2504;
+
+  /* Secondary highlight → light tangerine */
+  --color-cyan-50: #fffaf5;
+  --color-cyan-100: #fff1e5;
+  --color-cyan-200: #ffe1cc;
+  --color-cyan-300: #ffcba6;
+  --color-cyan-400: #ffb47a;
+  --color-cyan-500: #ff9e52;
+  --color-cyan-600: #f28b3b;
+  --color-cyan-700: #cc7128;
+  --color-cyan-800: #a2571e;
+  --color-cyan-900: #7b4217;
+  --color-cyan-950: #3c200a;
+
+  /* Links / telegram actions → marigold */
+  --color-sky-50: #fffbf0;
+  --color-sky-100: #fff3d9;
+  --color-sky-200: #ffe5b0;
+  --color-sky-300: #ffd27d;
+  --color-sky-400: #ffc04f;
+  --color-sky-500: #ffaf1f;
+  --color-sky-600: #f09e08;
+  --color-sky-700: #cc8305;
+  --color-sky-800: #a26504;
+  --color-sky-900: #7b4e03;
+  --color-sky-950: #3c2501;
+
+  /* Data / info cards → deep orange */
+  --color-blue-50: #fff7f2;
+  --color-blue-100: #ffeadb;
+  --color-blue-200: #ffd5b5;
+  --color-blue-300: #ffb984;
+  --color-blue-400: #ff9c51;
+  --color-blue-500: #ff8022;
+  --color-blue-600: #f2710e;
+  --color-blue-700: #cc5d0a;
+  --color-blue-800: #a24707;
+  --color-blue-900: #7b3505;
+  --color-blue-950: #3c1a02;
+
+  /* Secondary workspace accent → burnt orange */
+  --color-violet-50: #fff8f3;
+  --color-violet-100: #ffede0;
+  --color-violet-200: #ffdcc2;
+  --color-violet-300: #ffc49b;
+  --color-violet-400: #ffa96a;
+  --color-violet-500: #ff8f3d;
+  --color-violet-600: #f27c25;
+  --color-violet-700: #cc651a;
+  --color-violet-800: #a24f13;
+  --color-violet-900: #7b3b0e;
+  --color-violet-950: #3c1c05;
+
+  /* Destructive / error states → ember orange (stays inside the palette) */
+  --color-rose-50: #fff6f2;
+  --color-rose-100: #ffe9e0;
+  --color-rose-200: #ffd0c2;
+  --color-rose-300: #ffb09a;
+  --color-rose-400: #ff8b6b;
+  --color-rose-500: #ff6b3d;
+  --color-rose-600: #f25c28;
+  --color-rose-700: #cc4a1b;
+  --color-rose-800: #a23a13;
+  --color-rose-900: #7b2c0e;
+  --color-rose-950: #3c1505;
+
+  --color-red-50: #fff5f2;
+  --color-red-100: #ffe6df;
+  --color-red-200: #ffc9b8;
+  --color-red-300: #ffa48a;
+  --color-red-400: #ff7d55;
+  --color-red-500: #ff5e2e;
+  --color-red-600: #ef4e1e;
+  --color-red-700: #c63f15;
+  --color-red-800: #9c310f;
+  --color-red-900: #77260b;
+  --color-red-950: #3b1204;
+
+  /* Type: SF Pro on Apple hardware, Inter everywhere else */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", "Menlo", "Consolas",
+    monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  html,
+  body,
+  #root {
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #000000;
+    color: #f5f5f7;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Apple-style display typography: tight, optical tracking on headings */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgba(255, 149, 0, 0.32);
+    color: #fff8f0;
+  }
+
+  /* Controls inherit type and pick up a soft, uniform transition */
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+
+  button,
+  a {
+    transition-property: background-color, border-color, color, opacity, box-shadow,
+      transform, filter;
+    transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+    transition-duration: 0.2s;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  /* Orange focus ring everywhere (keyboard accessibility) */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #ff9500;
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  /* Slim macOS-style scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a3c transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #3a3a3c;
+    border-radius: 999px;
+    border: 2px solid #000000;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #7c7c81;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Native-feeling form controls for the dark orange theme */
+  select {
+    color-scheme: dark;
+    accent-color: #ff9500;
+  }
+
+  select option {
+    background-color: #000000;
+    color: #f5f5f7;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #7c7c81;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #ff9500;
+  }
+
+  input[type="range"] {
+    accent-color: #ff9500;
+  }
+}
