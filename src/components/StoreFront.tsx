@@ -258,36 +258,33 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   }, []);
 
   const [showQrSaveOverlay, setShowQrSaveOverlay] = useState<boolean>(false);
+  const [qrBlobUrl, setQrBlobUrl] = useState<string>('');
 
   const handleDownloadQr = async () => {
     if (!famCheckout?.qrUrl) return;
-    const qrUrl = famCheckout.qrUrl;
 
-    // Telegram Mini App: WebView blocks gallery saves.
-    // Open QR in external browser (Chrome) where download works.
-    const tg = getTelegramWebApp();
-    if (isTelegramMiniApp() && tg && typeof tg.openLink === 'function') {
-      try {
-        tg.openLink(qrUrl, { try_instant_view: false });
-        return;
-      } catch {
-        /* fall through */
-      }
-    }
-
-    // Regular browser: try Web Share API (native share sheet → Save to Gallery)
     try {
-      const response = await fetch(qrUrl);
+      // Fetch QR through our own proxy — the gateway URL is never opened
+      // or shown to the user, and CORS is avoided for the File blob.
+      const proxyUrl = `/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
+      const response = await fetch(proxyUrl);
+      if (!response.ok) throw new Error('proxy failed');
       const blob = await response.blob();
-      const file = new File([blob], `UPI-QR-${famCheckout.orderId || 'payment'}.png`, { type: 'image/png' });
+      const file = new File([blob], `UPI-QR-${famCheckout.orderId || 'payment'}.png`, { type: blob.type || 'image/png' });
+
+      // Try Web Share API first (opens native share sheet → Save to Gallery)
       if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: 'UPI QR Code' });
         return;
       }
+
+      // Fallback: create a local blob URL (no gateway domain visible)
+      const blobUrl = URL.createObjectURL(blob);
+      setQrBlobUrl(blobUrl);
     } catch {
-      /* fall through to overlay */
+      /* proxy fetch failed — overlay will use the img already in DOM */
     }
-    // Fallback: show QR overlay for long-press to save
+    // Show overlay for long-press to save (QR displayed as image only)
     setShowQrSaveOverlay(true);
   };
 
@@ -991,7 +988,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               {famCheckout.qrUrl ? (
                 <>
                   <div className="p-3 rounded-2xl bg-white border border-white/20 shadow-2xl shadow-orange-500/10">
-                    <img src={famCheckout.qrUrl} alt="UPI Payment QR" className="w-40 h-40 object-contain" />
+                    <img src={`/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI Payment QR" className="w-40 h-40 object-contain" />
                   </div>
                   <div className="flex items-center gap-2 text-orange-400 text-xs font-bold">
                     <Smartphone className="w-3.5 h-3.5" />
@@ -1052,10 +1049,13 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
             <h3 className="text-sm font-bold text-white mb-1">Save QR Code</h3>
             <p className="text-[10px] text-slate-400 mb-3">Long-press the QR image below → select <b>"Save Image"</b> or <b>"Download"</b></p>
             <div className="p-3 rounded-2xl bg-white inline-block">
-              <img src={famCheckout.qrUrl} alt="UPI QR - Long press to save" className="w-48 h-48 object-contain select-none" draggable={false} />
+              <img src={qrBlobUrl || `/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI QR - Long press to save" className="w-48 h-48 object-contain select-none" draggable={false} />
             </div>
             <button
-              onClick={() => setShowQrSaveOverlay(false)}
+              onClick={() => {
+                setShowQrSaveOverlay(false);
+                if (qrBlobUrl) { URL.revokeObjectURL(qrBlobUrl); setQrBlobUrl(''); }
+              }}
               className="mt-4 w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
             >
               Close
