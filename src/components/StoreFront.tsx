@@ -257,35 +257,30 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
 
-  const [showQrSaveOverlay, setShowQrSaveOverlay] = useState<boolean>(false);
-  const [qrBlobUrl, setQrBlobUrl] = useState<string>('');
-
-  const handleDownloadQr = async () => {
+  const handleDownloadQr = () => {
     if (!famCheckout?.qrUrl) return;
 
-    try {
-      // Fetch QR through our own proxy — the gateway URL is never opened
-      // or shown to the user, and CORS is avoided for the File blob.
-      const proxyUrl = `/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
-      const response = await fetch(proxyUrl);
-      if (!response.ok) throw new Error('proxy failed');
-      const blob = await response.blob();
-      const file = new File([blob], `UPI-QR-${famCheckout.orderId || 'payment'}.png`, { type: blob.type || 'image/png' });
+    // Build absolute proxy URL on our own domain — the gateway name
+    // never appears in the browser address bar.
+    const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
 
-      // Try Web Share API first (opens native share sheet → Save to Gallery)
-      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'UPI QR Code' });
+    // Telegram Mini App: open in external Chrome (no gateway name shown)
+    const tg = getTelegramWebApp();
+    if (isTelegramMiniApp() && tg && typeof tg.openLink === 'function') {
+      try {
+        tg.openLink(proxyUrl, { try_instant_view: false });
         return;
+      } catch {
+        /* fall through */
       }
-
-      // Fallback: create a local blob URL (no gateway domain visible)
-      const blobUrl = URL.createObjectURL(blob);
-      setQrBlobUrl(blobUrl);
-    } catch {
-      /* proxy fetch failed — overlay will use the img already in DOM */
     }
-    // Show overlay for long-press to save (QR displayed as image only)
-    setShowQrSaveOverlay(true);
+
+    // Regular browser: open in new tab
+    try {
+      window.open(proxyUrl, '_blank', 'noopener,noreferrer');
+    } catch {
+      /* popup blocked */
+    }
   };
 
   // A disabled coupon section must never leave an earlier discount active.
@@ -1038,28 +1033,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               )}
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Do not close this screen until payment completes — the key is delivered automatically once verified.</p>
-          </div>
-        </div>
-      )}
-
-      {/* QR Save Overlay — long-press to save to gallery */}
-      {showQrSaveOverlay && famCheckout?.qrUrl && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-2xl animate-fadeIn" onClick={() => setShowQrSaveOverlay(false)}>
-          <div className="bg-white/10 border border-white/20 rounded-3xl p-5 max-w-xs w-full text-center glass-deep" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-white mb-1">Save QR Code</h3>
-            <p className="text-[10px] text-slate-400 mb-3">Long-press the QR image below → select <b>"Save Image"</b> or <b>"Download"</b></p>
-            <div className="p-3 rounded-2xl bg-white inline-block">
-              <img src={qrBlobUrl || `/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI QR - Long press to save" className="w-48 h-48 object-contain select-none" draggable={false} />
-            </div>
-            <button
-              onClick={() => {
-                setShowQrSaveOverlay(false);
-                if (qrBlobUrl) { URL.revokeObjectURL(qrBlobUrl); setQrBlobUrl(''); }
-              }}
-              className="mt-4 w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
-            >
-              Close
-            </button>
           </div>
         </div>
       )}
