@@ -12,14 +12,19 @@ import {
   Store,
   Send,
   Menu,
-  X
+  X,
+  User,
+  LogIn
 } from 'lucide-react';
+import type { AppUser } from '../lib/auth';
 
 interface NavbarProps {
   currentSection: string;
   onNavigate: (section: string) => void;
   isAdmin: boolean;
   onAdminLogout: () => void;
+  currentUser?: AppUser | null;
+  onUserLogout?: () => void;
   telegramUrl?: string;
   telegramSupportUrl?: string;
   websiteName?: string;
@@ -60,6 +65,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   isAdmin,
   onAdminLogout,
+  currentUser = null,
+  onUserLogout,
   telegramUrl = '',
   telegramSupportUrl = '',
   websiteName = 'Online Shop Shop',
@@ -99,7 +106,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const hasUserMenuItems = showUserMenu && (
     showStoreItem || showRulesItem || showTrackItem || showFaqItem || showSupportItem || showTelegramItem
   );
-  const hasMenuItems = hasUserMenuItems || showAdminMenu;
+  // The Account / Sign In item is always present in the menu.
+  const hasMenuItems = true;
 
   useEffect(() => {
     if (!showRulesModal) return;
@@ -283,54 +291,59 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
               </>}
 
-              {/* Admin Option */}
-              {showAdminMenu && <div className={`${hasUserMenuItems ? 'pt-2 border-t border-white/10' : ''}`}>
-                {isAdmin ? (
-                  <div className="flex items-center gap-2">
+              {/* Account / Sign In Option (admin panel now lives in the Auth page) */}
+              <div className={`${hasUserMenuItems ? 'pt-2 border-t border-white/10' : ''}`}>
+                {currentUser ? (
+                  <div className="space-y-2">
                     <button
-                      onClick={() => handleNav('admin')}
-                      className={`flex-1 flex items-center justify-between p-3.5 rounded-2xl text-sm font-bold transition-all ${
-                        currentSection === 'admin'
-                          ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30'
-                          : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                      onClick={() => handleNav('auth')}
+                      className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-bold transition-all ${
+                        currentSection === 'auth'
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
+                          : 'bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <LayoutDashboard className="w-4 h-4" />
-                        <span>{navbarAdminText}</span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 text-black font-black text-xs flex items-center justify-center">
+                          {(currentUser.name || currentUser.email).charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 text-left">
+                          <p className="truncate text-xs font-black text-white">{currentUser.name || 'Store User'}</p>
+                          <p className="truncate text-[10px] text-slate-500">{currentUser.email}</p>
+                        </div>
                       </div>
-                      <span className="text-xs opacity-80">{navbarAdminDescription}</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 shrink-0">Account</span>
                     </button>
                     <button
                       onClick={() => {
-                        onAdminLogout();
+                        onUserLogout?.();
                         setIsMenuOpen(false);
                       }}
-                      title="Logout Admin"
-                      className="p-3.5 rounded-2xl bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10 transition-all"
+                      title="Sign Out"
+                      className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10 text-xs font-bold transition-all"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-4 h-4" /> Sign Out
                     </button>
                   </div>
                 ) : (
                   <button
-                    onClick={() => handleNav('admin-login')}
+                    onClick={() => handleNav('auth')}
                     className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                      currentSection === 'admin-login'
+                      currentSection === 'auth'
                         ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
                         : 'bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2 rounded-xl bg-white/5 text-emerald-400">
-                        <ShieldCheck className="w-4 h-4" />
+                        <LogIn className="w-4 h-4" />
                       </div>
-                      <span>{navbarAdminText}</span>
+                      <span>Sign In</span>
                     </div>
-                    <span className="text-xs text-slate-500">{navbarAdminDescription}</span>
+                    <span className="text-xs text-slate-500">Login or Create Account</span>
                   </button>
                 )}
-              </div>}
+              </div>
 
             </div>
           </div>

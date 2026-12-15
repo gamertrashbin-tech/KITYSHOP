@@ -26,10 +26,15 @@ import {
   Timer,
   BarChart3,
   Globe2,
-  Download
+  Download,
+  Users,
+  Ban,
+  LogIn,
+  CheckCircle2 as CheckCircle2Icon
 } from 'lucide-react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink } from '../types';
 import { AdminAnalytics } from './AdminAnalytics';
+import { AppUser, fetchUsers, setUserBlocked, deleteUserAccount } from '../lib/auth';
 import { 
   pushData, 
   updateData, 
@@ -163,8 +168,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // Admin Active Tab
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders' | 'settings' | 'admin-console' | 'website' | 'apk-links'
+    'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders' | 'settings' | 'admin-console' | 'website' | 'apk-links' | 'users'
   >('dashboard');
+
+  // Registered store accounts (Auth page) — loaded when the Users tab opens.
+  const [appUsers, setAppUsers] = useState<AppUser[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersSearch, setUsersSearch] = useState('');
+  const [usersError, setUsersError] = useState('');
+
+  const loadAppUsers = async () => {
+    setUsersLoading(true);
+    setUsersError('');
+    try {
+      setAppUsers(await fetchUsers());
+    } catch {
+      setUsersError('Could not load users. Check your connection and try again.');
+    } finally {
+      setUsersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'users' && isAdminLoggedIn) void loadAppUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isAdminLoggedIn]);
 
   // Modals / Form States
   // 1. Product Modal State
@@ -1082,6 +1110,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           { id: 'coupons', label: 'Coupons', icon: Tag },
           { id: 'prebookings', label: 'Pre-Bookings', icon: CalendarDays },
           { id: 'orders', label: 'Orders', icon: ShoppingBag },
+          { id: 'users', label: 'Users', icon: Users },
           { id: 'settings', label: 'Settings', icon: SettingsIcon },
           { id: 'admin-console', label: 'Admin Console', icon: ShieldCheck },
           { id: 'website', label: 'Website', icon: Globe2 },
@@ -1873,6 +1902,175 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB CONTENT: USERS (registered accounts from the Auth page) */}
+      {activeTab === 'users' && (
+        <div className="space-y-6">
+          {/* Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[
+              { label: 'Total Users', value: appUsers.length, icon: Users, tone: 'text-emerald-400' },
+              { label: 'Total Logins', value: appUsers.reduce((s, u) => s + u.loginCount, 0), icon: LogIn, tone: 'text-amber-400' },
+              { label: 'Active', value: appUsers.filter((u) => u.status === 'active').length, icon: CheckCircle2Icon, tone: 'text-emerald-400' },
+              { label: 'Blocked', value: appUsers.filter((u) => u.status === 'blocked').length, icon: Ban, tone: 'text-rose-400' },
+            ].map((stat) => {
+              const IconComponent = stat.icon;
+              return (
+                <div key={stat.label} className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl bg-white/5 ${stat.tone}`}>
+                    <IconComponent className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xl font-black text-white leading-tight">{stat.value}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{stat.label}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-white/10">
+              <div>
+                <h3 className="text-base font-extrabold text-white">Registered Users</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Login counts, blocking and account removal</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <input
+                    type="text"
+                    value={usersSearch}
+                    onChange={(e) => setUsersSearch(e.target.value)}
+                    placeholder="Search name or email..."
+                    className="pl-9 pr-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder:text-slate-500 outline-none focus:border-emerald-500/50 w-full sm:w-56"
+                  />
+                </div>
+                <button
+                  onClick={loadAppUsers}
+                  disabled={usersLoading}
+                  className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white transition-all disabled:opacity-50"
+                  title="Refresh"
+                >
+                  <RefreshCw className={`w-4 h-4 ${usersLoading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {usersError && (
+              <div className="p-4 m-4 mb-0 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-xs font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" /> {usersError}
+              </div>
+            )}
+
+            {usersLoading && appUsers.length === 0 ? (
+              <div className="p-10 text-center text-sm text-slate-500 font-semibold">Loading users…</div>
+            ) : appUsers.length === 0 ? (
+              <div className="p-10 text-center">
+                <Users className="w-8 h-8 mx-auto text-slate-600 mb-3" />
+                <p className="text-sm font-bold text-slate-400">No accounts yet</p>
+                <p className="text-xs text-slate-500 mt-1">Users appear here after they sign up on the Auth page.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-black/30 text-slate-400 text-xs uppercase tracking-wider">
+                    <tr>
+                      <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">User</th>
+                      <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">Status</th>
+                      <th className="px-4 py-3.5 font-bold text-right whitespace-nowrap">Logins</th>
+                      <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">Joined</th>
+                      <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">Last Login</th>
+                      <th className="px-4 py-3.5 font-bold text-right whitespace-nowrap">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10/60 text-slate-300">
+                    {appUsers
+                      .filter((u) => {
+                        const q = usersSearch.trim().toLowerCase();
+                        return !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+                      })
+                      .map((user) => (
+                        <tr key={user.key} className="hover:bg-slate-900/30 transition-colors">
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 text-black font-black text-xs flex items-center justify-center">
+                                {(user.name || user.email).charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-bold text-white truncate">{user.name || '—'}</p>
+                                <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
+                              user.status === 'blocked'
+                                ? 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                                : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
+                            }`}>
+                              {user.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-black text-white whitespace-nowrap">{user.loginCount}</td>
+                          <td className="px-4 py-3.5 text-slate-400 whitespace-nowrap">
+                            {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-400 whitespace-nowrap">
+                            {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                onClick={async () => {
+                                  const block = user.status !== 'blocked';
+                                  if (block && !window.confirm(`Block ${user.email}? They will no longer be able to sign in.`)) return;
+                                  try {
+                                    await setUserBlocked(user.key, block);
+                                    setAppUsers((prev) => prev.map((u) => u.key === user.key ? { ...u, status: block ? 'blocked' : 'active' } : u));
+                                  } catch {
+                                    setUsersError('Failed to update user status.');
+                                  }
+                                }}
+                                className={`px-3 py-2 rounded-xl text-[11px] font-black transition-all ${
+                                  user.status === 'blocked'
+                                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25'
+                                    : 'bg-amber-500/15 text-amber-400 border border-amber-500/25 hover:bg-amber-500/25'
+                                }`}
+                              >
+                                {user.status === 'blocked' ? 'Unblock' : 'Block'}
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (!window.confirm(`Delete ${user.email} permanently? This cannot be undone.`)) return;
+                                  try {
+                                    await deleteUserAccount(user.key);
+                                    setAppUsers((prev) => prev.filter((u) => u.key !== user.key));
+                                  } catch {
+                                    setUsersError('Failed to delete user.');
+                                  }
+                                }}
+                                className="px-3 py-2 rounded-xl text-[11px] font-black bg-rose-500/15 text-rose-400 border border-rose-500/25 hover:bg-rose-500/25 transition-all"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+                {appUsers.filter((u) => {
+                  const q = usersSearch.trim().toLowerCase();
+                  return !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+                }).length === 0 && (
+                  <div className="p-8 text-center text-sm text-slate-500 font-semibold">No users match “{usersSearch}”.</div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

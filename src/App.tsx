@@ -24,6 +24,8 @@ import { OrderLookup } from './components/OrderLookup';
 import { FaqPage } from './components/FaqPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPortal } from './components/AdminPortal';
+import { AuthPage } from './components/AuthPage';
+import { AppUser, loadSession, saveSession, clearSession } from './lib/auth';
 import { OfflineScreen } from './components/OfflineScreen';
 import { Download, ShieldCheck, Heart } from 'lucide-react';
 
@@ -54,6 +56,8 @@ export default function App() {
   const [focusPreBooking, setFocusPreBooking] = useState(false);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
+  // Signed-in store account (from the Auth page) — restored from localStorage.
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => loadSession());
   const currentSectionRef = useRef(initialSection);
   const navigationHistoryRef = useRef<string[]>([]);
   const connectionCheckIdRef = useRef(0);
@@ -514,7 +518,7 @@ export default function App() {
   const isForceUpdateScreen = isNativeApp && showUserPanel && settings.forceUpdateEnabled === true &&
     forceUpdateMinimumVersionCode > APP_VERSION_CODE && currentSection !== 'admin' && currentSection !== 'admin-login';
   const isMaintenanceScreen = showUserPanel && manualMaintenanceEnabled === true &&
-    currentSection !== 'admin' && currentSection !== 'admin-login';
+    currentSection !== 'admin' && currentSection !== 'admin-login' && currentSection !== 'auth';
   const maintenanceTitle = isNativeApp
     ? 'App Under Maintenance'
     : (settings.maintenanceTitle ?? 'Website Under Maintenance');
@@ -529,6 +533,25 @@ export default function App() {
     currentSectionRef.current = destination;
     setCurrentSection(destination);
   }, [showUserPanel]);
+
+  // ---- Auth page (store accounts + admin sign-in) ----
+  const handleUserLogin = useCallback((user: AppUser) => {
+    saveSession(user);
+    setCurrentUser(user);
+  }, []);
+
+  const handleUserLogout = useCallback(() => {
+    clearSession();
+    setCurrentUser(null);
+  }, []);
+
+  const handleAdminLoginFromAuth = useCallback(() => {
+    // Admin tab on the Auth page opens the admin panel directly.
+    setIsAdminLoggedIn(true);
+    navigationHistoryRef.current = [];
+    currentSectionRef.current = 'admin';
+    setCurrentSection('admin');
+  }, []);
 
   // Keep each platform on an available panel when an admin changes its
   // visibility settings in real time.
@@ -584,6 +607,8 @@ export default function App() {
         }}
         isAdmin={isAdminLoggedIn}
         onAdminLogout={returnFromAdmin}
+        currentUser={currentUser}
+        onUserLogout={handleUserLogout}
         telegramUrl={settings.telegramUrl}
         telegramSupportUrl={settings.telegramUrl}
         websiteName={visibleBrandName}
@@ -720,6 +745,21 @@ export default function App() {
             telegramGroupUrl={settings.telegramUrl}
             telegramSupportUrl={settings.telegramUrl}
             storeName={visibleBrandName}
+          />
+        )}
+
+        {/* Auth page — user sign in / create account + admin credentials */}
+        {!ADMIN_ONLY_APP && currentSection === 'auth' && (
+          <AuthPage
+            websiteLogoUrl={settings.websiteLogoUrl}
+            websiteName={visibleBrandName}
+            adminUsername={settings.adminUsername ?? 'admin'}
+            adminPassword={settings.adminPassword ?? 'password123'}
+            currentUser={currentUser}
+            onUserLogin={handleUserLogin}
+            onUserLogout={handleUserLogout}
+            onAdminLoginSuccess={handleAdminLoginFromAuth}
+            onBackToStore={returnToHome}
           />
         )}
 
