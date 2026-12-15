@@ -254,7 +254,7 @@ export function AuthPage({
                   type={mode === 'signup' ? 'email' : 'text'}
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder={mode === 'signup' ? 'Email address' : 'Email address or admin username'}
+                  placeholder="Email address"
                   autoComplete={mode === 'signup' ? 'email' : 'username'}
                   className={inputClass}
                   required
