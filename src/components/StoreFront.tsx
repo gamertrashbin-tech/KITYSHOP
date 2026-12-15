@@ -258,31 +258,38 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   }, []);
 
   const [showQrSaveOverlay, setShowQrSaveOverlay] = useState<boolean>(false);
+  const [qrSaveState, setQrSaveState] = useState<'idle' | 'working' | 'share' | 'saved'>('idle');
+
+  const resetQrSaveState = () => setTimeout(() => setQrSaveState('idle'), 4000);
 
   const handleDownloadQr = async () => {
-    if (!famCheckout?.qrUrl) return;
+    if (!famCheckout?.qrUrl || qrSaveState === 'working') return;
+    const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
+    const fileName = `UPI-QR-${famCheckout.orderId || 'payment'}.png`;
 
+    setQrSaveState('working');
     try {
-      // Fetch the QR through our own proxy as a blob. No browser tab is ever
-      // opened, so neither the gateway name nor any link appears on screen.
-      const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
+      // Fetch the QR through our own proxy as a blob — no tab is opened,
+      // so neither the gateway name nor any link ever appears on screen.
       const res = await fetch(proxyUrl);
       if (!res.ok) throw new Error('qr fetch failed');
       const blob = await res.blob();
-      const fileName = `UPI-QR-${famCheckout.orderId || 'payment'}.png`;
       const file = new File([blob], fileName, { type: blob.type || 'image/png' });
 
-      // 1) Native share sheet → "Save to Gallery" (no address bar shown)
+      // 1) Native share sheet → user picks "Save to Gallery" (no address bar)
       if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
+        setQrSaveState('share');
         try {
           await navigator.share({ files: [file], title: 'UPI QR Code' });
+          setQrSaveState('saved');
+          resetQrSaveState();
           return;
         } catch {
-          /* user cancelled — fall through to direct download */
+          /* user closed the sheet — fall through */
         }
       }
 
-      // 2) Direct download to Downloads/Gallery — no tab navigation at all
+      // 2) Direct download via blob — file saves without any navigation
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = blobUrl;
@@ -291,12 +298,34 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+      setQrSaveState('saved');
+      resetQrSaveState();
+      // Telegram/WebView can silently block downloads — show the
+      // in-app preview too so the user always has a way to save.
+      if (isTelegramMiniApp()) setShowQrSaveOverlay(true);
       return;
     } catch {
-      /* fetch failed — fall through to in-app preview */
+      /* fetch failed — fall through */
     }
 
-    // 3) Last resort: in-app QR preview (no URL, no gateway name)
+    // 3) Fallback: direct download straight from the proxy (same-origin)
+    try {
+      const a = document.createElement('a');
+      a.href = proxyUrl;
+      a.download = fileName;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setQrSaveState('saved');
+      resetQrSaveState();
+      return;
+    } catch {
+      /* blocked — show preview below */
+    }
+
+    // 4) Last resort: visible in-app preview (long-press → Save Image)
+    setQrSaveState('idle');
     setShowQrSaveOverlay(true);
   };
 
@@ -1023,9 +1052,24 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadQr}
-                  className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2"
+                  disabled={qrSaveState === 'working'}
+                  className={`w-full py-2.5 rounded-2xl font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition-all ${
+                    qrSaveState === 'saved'
+                      ? 'bg-emerald-500 text-black shadow-emerald-500/30'
+                      : qrSaveState === 'share'
+                        ? 'bg-orange-500 text-black shadow-orange-500/30 animate-pulse'
+                        : 'bg-orange-500 hover:bg-orange-400 text-black shadow-orange-500/30'
+                  }`}
                 >
-                  <Download className="w-3.5 h-3.5" /> Download QR Code
+                  {qrSaveState === 'working' ? (
+                    <>Preparing QR...</>
+                  ) : qrSaveState === 'share' ? (
+                    <>Pick "Save to Gallery" in share sheet</>
+                  ) : qrSaveState === 'saved' ? (
+                    <><CheckCircle2 className="w-3.5 h-3.5" /> Saved — check Gallery / Downloads</>
+                  ) : (
+                    <><Download className="w-3.5 h-3.5" /> Download QR Code</>
+                  )}
                 </button>
               )}
               <button
