@@ -257,76 +257,35 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
 
-  const [showQrSaveOverlay, setShowQrSaveOverlay] = useState<boolean>(false);
-  const [qrSaveState, setQrSaveState] = useState<'idle' | 'working' | 'share' | 'saved'>('idle');
+  const handleDownloadQr = () => {
+    if (!famCheckout?.qrUrl) return;
 
-  const resetQrSaveState = () => setTimeout(() => setQrSaveState('idle'), 4000);
+    // Clean download URL: own domain + short order id only. The gateway
+    // name never appears anywhere on screen. dl=1 makes the browser save
+    // the file straight to Downloads / Gallery.
+    const b64 = btoa(famCheckout.qrUrl);
+    const cleanUrl =
+      `${window.location.origin}/api/qr-image` +
+      `?order=${encodeURIComponent(famCheckout.famOrderId || '')}` +
+      `&u=${encodeURIComponent(b64)}&dl=1`;
 
-  const handleDownloadQr = async () => {
-    if (!famCheckout?.qrUrl || qrSaveState === 'working') return;
-    const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
-    const fileName = `UPI-QR-${famCheckout.orderId || 'payment'}.png`;
-
-    setQrSaveState('working');
-    try {
-      // Fetch the QR through our own proxy as a blob — no tab is opened,
-      // so neither the gateway name nor any link ever appears on screen.
-      const res = await fetch(proxyUrl);
-      if (!res.ok) throw new Error('qr fetch failed');
-      const blob = await res.blob();
-      const file = new File([blob], fileName, { type: blob.type || 'image/png' });
-
-      // 1) Native share sheet → user picks "Save to Gallery" (no address bar)
-      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
-        setQrSaveState('share');
-        try {
-          await navigator.share({ files: [file], title: 'UPI QR Code' });
-          setQrSaveState('saved');
-          resetQrSaveState();
-          return;
-        } catch {
-          /* user closed the sheet — fall through */
-        }
+    // Telegram Mini App: open in external Chrome (download works there)
+    const tg = getTelegramWebApp();
+    if (isTelegramMiniApp() && tg && typeof tg.openLink === 'function') {
+      try {
+        tg.openLink(cleanUrl, { try_instant_view: false });
+        return;
+      } catch {
+        /* fall through */
       }
-
-      // 2) Direct download via blob — file saves without any navigation
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-      setQrSaveState('saved');
-      resetQrSaveState();
-      // Telegram/WebView can silently block downloads — show the
-      // in-app preview too so the user always has a way to save.
-      if (isTelegramMiniApp()) setShowQrSaveOverlay(true);
-      return;
-    } catch {
-      /* fetch failed — fall through */
     }
 
-    // 3) Fallback: direct download straight from the proxy (same-origin)
+    // Regular browser: open in new tab → auto-download
     try {
-      const a = document.createElement('a');
-      a.href = proxyUrl;
-      a.download = fileName;
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setQrSaveState('saved');
-      resetQrSaveState();
-      return;
+      window.open(cleanUrl, '_blank', 'noopener,noreferrer');
     } catch {
-      /* blocked — show preview below */
+      /* popup blocked */
     }
-
-    // 4) Last resort: visible in-app preview (long-press → Save Image)
-    setQrSaveState('idle');
-    setShowQrSaveOverlay(true);
   };
 
   // A disabled coupon section must never leave an earlier discount active.
@@ -1052,24 +1011,9 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadQr}
-                  disabled={qrSaveState === 'working'}
-                  className={`w-full py-2.5 rounded-2xl font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition-all ${
-                    qrSaveState === 'saved'
-                      ? 'bg-emerald-500 text-black shadow-emerald-500/30'
-                      : qrSaveState === 'share'
-                        ? 'bg-orange-500 text-black shadow-orange-500/30 animate-pulse'
-                        : 'bg-orange-500 hover:bg-orange-400 text-black shadow-orange-500/30'
-                  }`}
+                  className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2"
                 >
-                  {qrSaveState === 'working' ? (
-                    <>Preparing QR...</>
-                  ) : qrSaveState === 'share' ? (
-                    <>Pick "Save to Gallery" in share sheet</>
-                  ) : qrSaveState === 'saved' ? (
-                    <><CheckCircle2 className="w-3.5 h-3.5" /> Saved — check Gallery / Downloads</>
-                  ) : (
-                    <><Download className="w-3.5 h-3.5" /> Download QR Code</>
-                  )}
+                  <Download className="w-3.5 h-3.5" /> Download QR Code
                 </button>
               )}
               <button
@@ -1094,25 +1038,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               )}
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Do not close this screen until payment completes — the key is delivered automatically once verified.</p>
-          </div>
-        </div>
-      )}
-
-      {/* In-app QR preview fallback — no URL, no gateway name */}
-      {showQrSaveOverlay && famCheckout?.qrUrl && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-2xl animate-fadeIn" onClick={() => setShowQrSaveOverlay(false)}>
-          <div className="bg-white/10 border border-white/20 rounded-3xl p-5 max-w-xs w-full text-center glass-deep" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-white mb-1">Save QR Code</h3>
-            <p className="text-[10px] text-slate-400 mb-3">Long-press the QR image below → <b>Save Image</b></p>
-            <div className="p-3 rounded-2xl bg-white inline-block">
-              <img src={`/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI QR" className="w-48 h-48 object-contain select-none" draggable={false} />
-            </div>
-            <button
-              onClick={() => setShowQrSaveOverlay(false)}
-              className="mt-4 w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
-            >
-              Close
-            </button>
           </div>
         </div>
       )}

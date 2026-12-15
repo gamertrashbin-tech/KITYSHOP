@@ -52,6 +52,7 @@ export default async function handler(request, response) {
       upiIntent: famOrder.upi_intent || '',
       upiId: famOrder.upi_id || '',
       status: 'created',
+      qrUrl: famOrder.qr_url || '',
       createdAt: Date.now(),
     };
     await dbPut(`apiCheckoutSessions/${sessionKey}`, session);
