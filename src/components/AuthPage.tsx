@@ -5,17 +5,16 @@ import {
   User,
   Eye,
   EyeOff,
-  ShieldCheck,
   ArrowLeft,
   Loader2,
   AlertTriangle,
   CheckCircle2,
   LogOut,
-  Sparkles,
+  Zap,
 } from 'lucide-react';
 import { AppUser, AuthResult, logInUser, signUpUser, logOutUser } from '../lib/auth';
 
-type AuthMode = 'signin' | 'signup' | 'admin';
+type AuthMode = 'signin' | 'signup';
 
 interface AuthPageProps {
   websiteLogoUrl?: string;
@@ -46,8 +45,6 @@ export function AuthPage({
   const [nameInput, setNameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [adminUserInput, setAdminUserInput] = useState('');
-  const [adminPassInput, setAdminPassInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -68,6 +65,17 @@ export function AuthPage({
     setNotice('');
     setLoading(true);
     try {
+      // Admin credentials typed into Sign In open the admin panel directly —
+      // no separate Admin tab on this page.
+      if (mode === 'signin' &&
+          emailInput.trim() === adminUsername &&
+          passwordInput === adminPassword) {
+        await new Promise((r) => setTimeout(r, 300));
+        setLoading(false);
+        onAdminLoginSuccess();
+        return;
+      }
+
       const result: AuthResult =
         mode === 'signup'
           ? await signUpUser(nameInput, emailInput, passwordInput)
@@ -86,22 +94,6 @@ export function AuthPage({
     }
   };
 
-  const handleAdminSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (loading) return;
-    setError('');
-    setNotice('');
-    setLoading(true);
-    // Small delay keeps the button state visible on fast devices.
-    await new Promise((r) => setTimeout(r, 350));
-    setLoading(false);
-    if (adminUserInput.trim() === adminUsername && adminPassInput === adminPassword) {
-      onAdminLoginSuccess();
-    } else {
-      setError('Invalid administrator credentials.');
-    }
-  };
-
   const handleSignOut = () => {
     logOutUser();
     onUserLogout();
@@ -110,12 +102,11 @@ export function AuthPage({
     setMode('signin');
   };
 
-  const showAccountPanel = mode !== 'admin' && currentUser !== null;
+  const showAccountPanel = currentUser !== null;
 
   const tabs: Array<{ id: AuthMode; label: string; icon: typeof Mail }> = [
     { id: 'signin', label: 'Sign In', icon: Lock },
     { id: 'signup', label: 'Create Account', icon: User },
-    { id: 'admin', label: 'Admin', icon: ShieldCheck },
   ];
 
   const inputClass =
@@ -134,26 +125,24 @@ export function AuthPage({
           {/* Brand header */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="relative mb-4">
-              <div className="absolute inset-0 rounded-2xl bg-emerald-500/30 blur-lg" />
+              <div className="absolute inset-0 rounded-full bg-emerald-500/30 blur-lg" />
               <img
                 src={websiteLogoUrl || '/logo.jpg'}
                 alt={`${websiteName} logo`}
-                className="relative w-16 h-16 rounded-2xl object-cover border border-white/15 shadow-xl"
+                className="relative w-16 h-16 rounded-full object-cover border-2 border-white/20 shadow-xl"
                 onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.jpg'; }}
               />
             </div>
             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-400 mb-1">{websiteName}</p>
             <h1 className="text-2xl font-black text-white tracking-tight">
-              {mode === 'admin' ? 'Admin Access' : mode === 'signup' ? 'Create your account' : showAccountPanel ? 'Your Account' : 'Welcome back'}
+              {mode === 'signup' ? 'Create your account' : showAccountPanel ? 'Your Account' : 'Welcome back'}
             </h1>
             <p className="text-xs text-slate-400 mt-1.5">
-              {mode === 'admin'
-                ? 'Authorized personnel only'
-                : showAccountPanel
-                  ? 'Manage your session and sign out anytime'
-                  : mode === 'signup'
-                    ? 'Join the store in a few seconds'
-                    : 'Sign in to continue to the store'}
+              {showAccountPanel
+                ? 'Manage your session and sign out anytime'
+                : mode === 'signup'
+                  ? 'Join the store in a few seconds'
+                  : 'Sign in to continue to the store'}
             </p>
           </div>
 
@@ -243,7 +232,7 @@ export function AuthPage({
           )}
 
           {/* ---------------------- User forms ---------------------- */}
-          {!showAccountPanel && mode !== 'admin' && (
+          {!showAccountPanel && (
             <form onSubmit={handleUserSubmit} className="space-y-3.5 animate-fadeIn">
               {mode === 'signup' && (
                 <div className="relative">
@@ -262,11 +251,11 @@ export function AuthPage({
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                 <input
-                  type="email"
+                  type={mode === 'signup' ? 'email' : 'text'}
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="Email address"
-                  autoComplete="email"
+                  placeholder={mode === 'signup' ? 'Email address' : 'Email address or admin username'}
+                  autoComplete={mode === 'signup' ? 'email' : 'username'}
                   className={inputClass}
                   required
                 />
@@ -300,7 +289,7 @@ export function AuthPage({
                 {loading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Please wait…</>
                 ) : mode === 'signup' ? (
-                  <><Sparkles className="w-4 h-4" /> Create Account</>
+                  <><Zap className="w-4 h-4" /> Create Account</>
                 ) : (
                   <>Sign In</>
                 )}
@@ -316,81 +305,6 @@ export function AuthPage({
                   {mode === 'signup' ? 'Sign In' : 'Create one'}
                 </button>
               </p>
-              <button
-                type="button"
-                onClick={onBackToStore}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-400 transition-colors pt-1"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Store
-              </button>
-            </form>
-          )}
-
-          {/* ---------------------- Admin form ---------------------- */}
-          {mode === 'admin' && (
-            <form onSubmit={handleAdminSubmit} className="space-y-3.5 animate-fadeIn">
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-500/8 border border-emerald-500/20 mb-1">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4.5 h-4.5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black text-white">Administrator Panel</p>
-                  <p className="text-[10px] text-slate-400 truncate">Store controls, orders & user management</p>
-                </div>
-              </div>
-
-              <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-                <input
-                  type="text"
-                  value={adminUserInput}
-                  onChange={(e) => setAdminUserInput(e.target.value)}
-                  placeholder="Admin username"
-                  autoComplete="username"
-                  className={inputClass}
-                  required
-                />
-              </div>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={adminPassInput}
-                  onChange={(e) => setAdminPassInput(e.target.value)}
-                  placeholder="Admin password"
-                  autoComplete="current-password"
-                  className={`${inputClass} pr-12`}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-white transition-colors"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-black font-black text-sm shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Verifying…</>
-                ) : (
-                  <><ShieldCheck className="w-4 h-4" /> Open Admin Panel</>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onBackToStore}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-400 transition-colors pt-1"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Store
-              </button>
             </form>
           )}
         </div>

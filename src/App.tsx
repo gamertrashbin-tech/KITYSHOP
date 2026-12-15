@@ -50,7 +50,7 @@ export default function App() {
   const isNativeApp = Capacitor.isNativePlatform();
   // This separate APK is intentionally an admin-only control panel. It shares
   // the live store database but never exposes the customer Store screens.
-  const initialSection = ADMIN_ONLY_APP ? 'admin-login' : 'home';
+  const initialSection = ADMIN_ONLY_APP ? 'admin-login' : (loadSession() ? 'home' : 'auth');
   // Navigation State
   const [currentSection, setCurrentSection] = useState<string>(initialSection);
   const [focusPreBooking, setFocusPreBooking] = useState(false);
@@ -58,26 +58,41 @@ export default function App() {
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   // Signed-in store account (from the Auth page) — restored from localStorage.
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => loadSession());
+  const currentUserRef = useRef<AppUser | null>(currentUser);
+  const setCurrentUserSynced = useCallback((user: AppUser | null) => {
+    currentUserRef.current = user;
+    setCurrentUser(user);
+  }, []);
   const currentSectionRef = useRef(initialSection);
   const navigationHistoryRef = useRef<string[]>([]);
   const connectionCheckIdRef = useRef(0);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('checking');
   const [isRetryingConnection, setIsRetryingConnection] = useState(false);
 
+  // Signed-out visitors are sent to the Auth page instead of the Store —
+  // the menu itself never lists any auth option.
+  const gateSection = useCallback((section: string) => {
+    if (ADMIN_ONLY_APP) return section;
+    if (USER_PANEL_SECTIONS.has(section) && !currentUserRef.current) return 'auth';
+    return section;
+  }, []);
+
   const navigateTo = useCallback((section: string) => {
+    const target = gateSection(section);
     const current = currentSectionRef.current;
-    if (current === section) return;
+    if (current === target) return;
 
     navigationHistoryRef.current.push(current);
-    currentSectionRef.current = section;
-    setCurrentSection(section);
-  }, []);
+    currentSectionRef.current = target;
+    setCurrentSection(target);
+  }, [gateSection]);
 
   const returnToHome = useCallback(() => {
     navigationHistoryRef.current = [];
-    currentSectionRef.current = 'home';
-    setCurrentSection('home');
-  }, []);
+    const destination = gateSection('home');
+    currentSectionRef.current = destination;
+    setCurrentSection(destination);
+  }, [gateSection]);
 
   const checkConnection = useCallback(async (showCheckingState = false) => {
     const currentCheckId = ++connectionCheckIdRef.current;
@@ -537,13 +552,21 @@ export default function App() {
   // ---- Auth page (store accounts + admin sign-in) ----
   const handleUserLogin = useCallback((user: AppUser) => {
     saveSession(user);
-    setCurrentUser(user);
-  }, []);
+    setCurrentUserSynced(user);
+    // Login gate: after signing in the Store opens directly.
+    navigationHistoryRef.current = [];
+    currentSectionRef.current = 'home';
+    setCurrentSection('home');
+  }, [setCurrentUserSynced]);
 
   const handleUserLogout = useCallback(() => {
     clearSession();
-    setCurrentUser(null);
-  }, []);
+    setCurrentUserSynced(null);
+    // Signing out returns to the Auth page (Store requires login).
+    navigationHistoryRef.current = [];
+    currentSectionRef.current = 'auth';
+    setCurrentSection('auth');
+  }, [setCurrentUserSynced]);
 
   const handleAdminLoginFromAuth = useCallback(() => {
     // Admin tab on the Auth page opens the admin panel directly.
@@ -607,8 +630,6 @@ export default function App() {
         }}
         isAdmin={isAdminLoggedIn}
         onAdminLogout={returnFromAdmin}
-        currentUser={currentUser}
-        onUserLogout={handleUserLogout}
         telegramUrl={settings.telegramUrl}
         telegramSupportUrl={settings.telegramUrl}
         websiteName={visibleBrandName}

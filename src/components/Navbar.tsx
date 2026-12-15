@@ -12,19 +12,14 @@ import {
   Store,
   Send,
   Menu,
-  X,
-  User,
-  LogIn
+  X
 } from 'lucide-react';
-import type { AppUser } from '../lib/auth';
 
 interface NavbarProps {
   currentSection: string;
   onNavigate: (section: string) => void;
   isAdmin: boolean;
   onAdminLogout: () => void;
-  currentUser?: AppUser | null;
-  onUserLogout?: () => void;
   telegramUrl?: string;
   telegramSupportUrl?: string;
   websiteName?: string;
@@ -65,8 +60,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   isAdmin,
   onAdminLogout,
-  currentUser = null,
-  onUserLogout,
   telegramUrl = '',
   telegramSupportUrl = '',
   websiteName = 'Online Shop Shop',
@@ -106,8 +99,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const hasUserMenuItems = showUserMenu && (
     showStoreItem || showRulesItem || showTrackItem || showFaqItem || showSupportItem || showTelegramItem
   );
-  // The Account / Sign In item is always present in the menu.
-  const hasMenuItems = true;
+  // Auth / account entries are never listed in the menu; the Store itself
+  // opens the login gate whenever a signed-out visitor tries to enter.
+  const hasMenuItems = hasUserMenuItems;
 
   useEffect(() => {
     if (!showRulesModal) return;
@@ -291,59 +285,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
               </>}
 
-              {/* Account / Sign In Option (admin panel now lives in the Auth page) */}
-              <div className={`${hasUserMenuItems ? 'pt-2 border-t border-white/10' : ''}`}>
-                {currentUser ? (
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => handleNav('auth')}
-                      className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-bold transition-all ${
-                        currentSection === 'auth'
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                          : 'bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 text-black font-black text-xs flex items-center justify-center">
-                          {(currentUser.name || currentUser.email).charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0 text-left">
-                          <p className="truncate text-xs font-black text-white">{currentUser.name || 'Store User'}</p>
-                          <p className="truncate text-[10px] text-slate-500">{currentUser.email}</p>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 shrink-0">Account</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        onUserLogout?.();
-                        setIsMenuOpen(false);
-                      }}
-                      title="Sign Out"
-                      className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10 text-xs font-bold transition-all"
-                    >
-                      <LogOut className="w-4 h-4" /> Sign Out
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => handleNav('auth')}
-                    className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold transition-all ${
-                      currentSection === 'auth'
-                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 glass-orange'
-                        : 'bg-black/80 backdrop-blur-md text-slate-300 hover:text-white hover:bg-black/90 border border-white/10'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-white/5 text-emerald-400">
-                        <LogIn className="w-4 h-4" />
-                      </div>
-                      <span>Sign In</span>
-                    </div>
-                    <span className="text-xs text-slate-500">Login or Create Account</span>
-                  </button>
-                )}
-              </div>
+              {/* Auth / account entries are intentionally NOT shown in the
+                  menu — the Store itself opens the login gate when needed. */}
+
 
             </div>
           </div>
