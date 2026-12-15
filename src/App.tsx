@@ -615,7 +615,8 @@ export default function App() {
       
       {/* The public navigation is hidden in maintenance mode so users only see
           the maintenance card; the admin route remains available as usual. */}
-      {!ADMIN_ONLY_APP && !isMaintenanceScreen && !isForceUpdateScreen && <Navbar
+      {/* No navbar on the Auth page — it is a full-screen sign-in experience. */}
+      {!ADMIN_ONLY_APP && currentSection !== 'auth' && !isMaintenanceScreen && !isForceUpdateScreen && <Navbar
         currentSection={currentSection}
         onNavigate={(sec) => {
           if (!showUserPanel && (USER_PANEL_SECTIONS.has(sec) || sec === 'prebooking')) return;
@@ -810,7 +811,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      {!ADMIN_ONLY_APP && showUserPanel && !isMaintenanceScreen && <footer className="border-t border-white/10 bg-black/40 backdrop-blur-xl py-8 text-center text-xs text-slate-500">
+      {!ADMIN_ONLY_APP && showUserPanel && currentSection !== 'auth' && !isMaintenanceScreen && <footer className="border-t border-white/10 bg-black/40 backdrop-blur-xl py-8 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <img

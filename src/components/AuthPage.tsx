@@ -113,7 +113,7 @@ export function AuthPage({
     'w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-slate-500 font-medium outline-none transition-all focus:border-emerald-500/60 focus:bg-white/8 focus:shadow-[0_0_0_4px_rgba(255,149,0,0.12)]';
 
   return (
-    <div className="relative min-h-[calc(100dvh-64px)] sm:min-h-[calc(100dvh-80px)] flex items-center justify-center px-4 py-12 overflow-hidden">
+    <div className="relative min-h-[100dvh] flex items-center justify-center px-4 py-12 overflow-hidden">
       {/* Ambient background orbs */}
       <div className="pointer-events-none absolute -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-emerald-500/15 blur-[110px] animate-floatOrb" />
       <div className="pointer-events-none absolute -bottom-40 -right-28 w-[460px] h-[460px] rounded-full bg-amber-500/10 blur-[120px] animate-floatOrb" style={{ animationDelay: '2.5s' }} />
