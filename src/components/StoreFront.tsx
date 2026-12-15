@@ -257,30 +257,47 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
 
-  const handleDownloadQr = () => {
+  const [showQrSaveOverlay, setShowQrSaveOverlay] = useState<boolean>(false);
+
+  const handleDownloadQr = async () => {
     if (!famCheckout?.qrUrl) return;
 
-    // Build absolute proxy URL on our own domain — the gateway name
-    // never appears in the browser address bar.
-    const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
-
-    // Telegram Mini App: open in external Chrome (no gateway name shown)
-    const tg = getTelegramWebApp();
-    if (isTelegramMiniApp() && tg && typeof tg.openLink === 'function') {
-      try {
-        tg.openLink(proxyUrl, { try_instant_view: false });
-        return;
-      } catch {
-        /* fall through */
-      }
-    }
-
-    // Regular browser: open in new tab
     try {
-      window.open(proxyUrl, '_blank', 'noopener,noreferrer');
+      // Fetch the QR through our own proxy as a blob. No browser tab is ever
+      // opened, so neither the gateway name nor any link appears on screen.
+      const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error('qr fetch failed');
+      const blob = await res.blob();
+      const fileName = `UPI-QR-${famCheckout.orderId || 'payment'}.png`;
+      const file = new File([blob], fileName, { type: blob.type || 'image/png' });
+
+      // 1) Native share sheet → "Save to Gallery" (no address bar shown)
+      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'UPI QR Code' });
+          return;
+        } catch {
+          /* user cancelled — fall through to direct download */
+        }
+      }
+
+      // 2) Direct download to Downloads/Gallery — no tab navigation at all
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+      return;
     } catch {
-      /* popup blocked */
+      /* fetch failed — fall through to in-app preview */
     }
+
+    // 3) Last resort: in-app QR preview (no URL, no gateway name)
+    setShowQrSaveOverlay(true);
   };
 
   // A disabled coupon section must never leave an earlier discount active.
@@ -1033,6 +1050,25 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               )}
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Do not close this screen until payment completes — the key is delivered automatically once verified.</p>
+          </div>
+        </div>
+      )}
+
+      {/* In-app QR preview fallback — no URL, no gateway name */}
+      {showQrSaveOverlay && famCheckout?.qrUrl && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-2xl animate-fadeIn" onClick={() => setShowQrSaveOverlay(false)}>
+          <div className="bg-white/10 border border-white/20 rounded-3xl p-5 max-w-xs w-full text-center glass-deep" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-bold text-white mb-1">Save QR Code</h3>
+            <p className="text-[10px] text-slate-400 mb-3">Long-press the QR image below → <b>Save Image</b></p>
+            <div className="p-3 rounded-2xl bg-white inline-block">
+              <img src={`/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI QR" className="w-48 h-48 object-contain select-none" draggable={false} />
+            </div>
+            <button
+              onClick={() => setShowQrSaveOverlay(false)}
+              className="mt-4 w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
