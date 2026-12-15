@@ -53,6 +53,7 @@ export default async function handler(request, response) {
       upiId: famOrder.upi_id || '',
       status: 'created',
       qrUrl: famOrder.qr_url || '',
+      tgUserId: Number(body.tgUserId) > 0 ? Number(body.tgUserId) : 0,
       createdAt: Date.now(),
     };
     await dbPut(`apiCheckoutSessions/${sessionKey}`, session);

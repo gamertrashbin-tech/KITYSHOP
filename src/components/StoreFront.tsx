@@ -257,34 +257,67 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
 
-  const handleDownloadQr = () => {
+  const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
+  const [qrSentState, setQrSentState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+
+  const handleDownloadQr = async () => {
     if (!famCheckout?.qrUrl) return;
+    const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
+    const fileName = `UPI-QR-${famCheckout.famOrderId || 'payment'}.png`;
 
-    // Clean download URL: own domain + short order id only. The gateway
-    // name never appears anywhere on screen. dl=1 makes the browser save
-    // the file straight to Downloads / Gallery.
-    const b64 = btoa(famCheckout.qrUrl);
-    const cleanUrl =
-      `${window.location.origin}/api/qr-image` +
-      `?order=${encodeURIComponent(famCheckout.famOrderId || '')}` +
-      `&u=${encodeURIComponent(b64)}&dl=1`;
+    try {
+      // 1) Native share sheet — no address bar, no URL, user picks
+      //    "Save to Gallery" directly.
+      const res = await fetch(proxyUrl);
+      if (res.ok) {
+        const blob = await res.blob();
+        const file = new File([blob], fileName, { type: blob.type || 'image/png' });
+        if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: 'UPI QR Code' });
+            return;
+          } catch {
+            /* user closed the sheet — continue below */
+          }
+        }
 
-    // Telegram Mini App: open in external Chrome (download works there)
-    const tg = getTelegramWebApp();
-    if (isTelegramMiniApp() && tg && typeof tg.openLink === 'function') {
-      try {
-        tg.openLink(cleanUrl, { try_instant_view: false });
-        return;
-      } catch {
-        /* fall through */
+        // 2) Regular browser: direct download via blob — no navigation,
+        //    so no URL is ever shown.
+        if (!isTelegramMiniApp()) {
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+          return;
+        }
       }
+    } catch {
+      /* fall through to the QR modal */
     }
 
-    // Regular browser: open in new tab → auto-download
-    try {
-      window.open(cleanUrl, '_blank', 'noopener,noreferrer');
-    } catch {
-      /* popup blocked */
+    // 3) Telegram (or anything that failed above): show the fullscreen QR
+    //    and push the image into the user's bot chat so they can save it
+    //    natively — no browser opens, no URL appears.
+    setQrModalOpen(true);
+    if (isTelegramMiniApp() && famCheckout.famOrderId) {
+      setQrSentState('sending');
+      try {
+        const r = await fetch('/api/send-qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: famCheckout.famOrderId }),
+        });
+        const j = await r.json().catch(() => ({}));
+        setQrSentState(r.ok && j.ok ? 'sent' : 'failed');
+      } catch {
+        setQrSentState('failed');
+      }
+    } else {
+      setQrSentState('idle');
     }
   };
 
@@ -651,6 +684,14 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           durationId: selectedDurationId,
           couponCode: appliedCoupon?.code || '',
           customerEmail: customerEmail.trim(),
+          // Telegram user id — lets the server push the QR into the user's
+          // bot chat so they can save it to the gallery natively.
+          tgUserId: (() => {
+            try {
+              const uid = getTelegramWebApp()?.initDataUnsafe?.user?.id;
+              return typeof uid === 'number' && uid > 0 ? uid : 0;
+            } catch { return 0; }
+          })(),
           ...(isPreBooking && activePreBooking ? { orderType: 'prebooking', preBookingId: activePreBooking.id } : {})
         })
       });
@@ -1038,6 +1079,45 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               )}
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Do not close this screen until payment completes — the key is delivered automatically once verified.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen QR save modal — no URL, no gateway name */}
+      {qrModalOpen && famCheckout?.qrUrl && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-2xl animate-fadeIn" onClick={() => setQrModalOpen(false)}>
+          <div className="bg-white/10 border border-white/20 rounded-3xl p-5 max-w-sm w-full text-center glass-deep" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-bold text-white mb-1">Save QR Code</h3>
+
+            {qrSentState === 'sending' && (
+              <p className="text-[11px] text-orange-400 font-bold mb-2">Sending QR to your Telegram chat...</p>
+            )}
+            {qrSentState === 'sent' && (
+              <p className="text-[11px] text-emerald-400 font-bold mb-2">
+                ✅ Sent to your Telegram chat! Open the chat → long-press the image → <b>Save to Gallery</b>
+              </p>
+            )}
+            {qrSentState === 'failed' && (
+              <p className="text-[11px] text-slate-400 mb-2">Chat delivery unavailable — use the options below.</p>
+            )}
+
+            <div className="p-3 rounded-2xl bg-white inline-block">
+              <img src={`/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI QR" className="w-56 h-56 object-contain select-none" draggable={false} />
+            </div>
+
+            <p className="text-[11px] text-slate-300 font-bold mt-3">
+              📸 Take a Screenshot — it saves to your Gallery automatically
+            </p>
+            <p className="text-[10px] text-slate-500 mt-1">
+              Scan it with GPay / PhonePe / Paytm to pay
+            </p>
+
+            <button
+              onClick={() => setQrModalOpen(false)}
+              className="mt-4 w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
