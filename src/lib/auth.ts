@@ -165,12 +165,17 @@ export function logOutUser(): void {
 
 /* --------------------------- admin management -------------------------- */
 
-export async function fetchUsers(): Promise<AppUser[]> {
-  const data = await getData<Record<string, Record<string, any>>>('users');
+/** Maps a raw `users/` RTDB snapshot into the Admin Users table rows. */
+export function usersFromData(data: Record<string, Record<string, any>> | null): AppUser[] {
   if (!data) return [];
   return Object.entries(data)
     .map(([key, record]) => toAppUser(key, record || {}))
     .sort((a, b) => b.lastLoginAt - a.lastLoginAt);
+}
+
+export async function fetchUsers(): Promise<AppUser[]> {
+  const data = await getData<Record<string, Record<string, any>>>('users');
+  return usersFromData(data);
 }
 
 export async function setUserBlocked(key: string, blocked: boolean): Promise<void> {

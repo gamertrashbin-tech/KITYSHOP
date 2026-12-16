@@ -34,7 +34,8 @@ import {
 } from 'lucide-react';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, Settings, PreBooking, ApkDownloadLink } from '../types';
 import { AdminAnalytics } from './AdminAnalytics';
-import { AppUser, fetchUsers, setUserBlocked, deleteUserAccount } from '../lib/auth';
+import { AppUser, fetchUsers, usersFromData, setUserBlocked, deleteUserAccount } from '../lib/auth';
+import { subscribeToPath } from '../lib/firebase';
 import { 
   pushData, 
   updateData, 
@@ -171,7 +172,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     'dashboard' | 'analytics' | 'products' | 'durations' | 'prices' | 'keys' | 'trials' | 'coupons' | 'prebookings' | 'orders' | 'settings' | 'admin-console' | 'website' | 'apk-links' | 'users'
   >('dashboard');
 
-  // Registered store accounts (Auth page) — loaded when the Users tab opens.
+  // Registered store accounts (Auth page). Subscribed live while the tab is
+  // open, so delete / re-create / block / unblock are reflected instantly.
   const [appUsers, setAppUsers] = useState<AppUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersSearch, setUsersSearch] = useState('');
@@ -190,8 +192,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   };
 
   useEffect(() => {
-    if (activeTab === 'users' && isAdminLoggedIn) void loadAppUsers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (activeTab !== 'users' || !isAdminLoggedIn) return;
+    let alive = true;
+    setUsersLoading(true);
+    const unsubscribe = subscribeToPath<Record<string, Record<string, any>>>('users', (data) => {
+      if (!alive) return;
+      setAppUsers(usersFromData(data));
+      setUsersLoading(false);
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
   }, [activeTab, isAdminLoggedIn]);
 
   // Modals / Form States
