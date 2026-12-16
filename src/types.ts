@@ -152,25 +152,17 @@ export interface Settings {
   /** Keeps the admin-created manual trial-code redemption option available. */
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
-  emailDeliveryEnabled?: boolean;
-  emailDeliveryProvider?: 'emailjs' | 'google-apps-script';
-  emailJsServiceId?: string;
-  emailJsTemplateId?: string;
-  emailJsPublicKey?: string;
-  emailSenderName?: string;
-  emailReplyTo?: string;
-  emailLogoUrl?: string;
   showUserPanelInApp?: boolean;
   showAdminPanelInApp?: boolean;
   showUserPanelOnWebsite?: boolean;
   showAdminPanelOnWebsite?: boolean;
-  appMenuStoreEnabled?: boolean;
-  appMenuRulesEnabled?: boolean;
-  appMenuTrackEnabled?: boolean;
-  appMenuFaqEnabled?: boolean;
-  appMenuSupportEnabled?: boolean;
-  appMenuTelegramEnabled?: boolean;
-  appMenuAdminEnabled?: boolean;
+  /** Website Menu items — each public navbar entry has its own on/off switch. */
+  webMenuStoreEnabled?: boolean;
+  webMenuRulesEnabled?: boolean;
+  webMenuTrackEnabled?: boolean;
+  webMenuFaqEnabled?: boolean;
+  webMenuSupportEnabled?: boolean;
+  webMenuTelegramEnabled?: boolean;
   navbarStoreText?: string;
   navbarRulesText?: string;
   navbarTrackText?: string;
@@ -204,10 +196,6 @@ export interface Settings {
   maintenanceMessage?: string;
   maintenanceContactText?: string;
   maintenanceContactUrl?: string;
-  forceUpdateEnabled?: boolean;
-  forceUpdateMinimumVersionCode?: number;
-  forceUpdateVersionLabel?: string;
-  forceUpdateTelegramUrl?: string;
   footerBrandText?: string;
   footerYearText?: string;
   footerCopyrightText?: string;

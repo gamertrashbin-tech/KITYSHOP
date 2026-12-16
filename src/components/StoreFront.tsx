@@ -55,7 +55,6 @@ interface StoreFrontProps {
   freeTrialEnabled?: boolean;
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
-  emailDeliveryEnabled?: boolean;
   /** Signed-in account email — auto-applied as the license key email. */
   userEmail?: string;
   isLoading?: boolean;
@@ -192,7 +191,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   freeTrialEnabled = true,
   redeemTrialCodeEnabled = true,
   couponEnabled = true,
-  emailDeliveryEnabled = false,
   userEmail = '',
   isLoading = false,
   onOrderSuccess

@@ -32,7 +32,6 @@ import { Download, ShieldCheck, Heart } from 'lucide-react';
 const USER_PANEL_SECTIONS = new Set(['home', 'success', 'lookup', 'faq', 'contact']);
 const ADMIN_PANEL_SECTIONS = new Set(['admin', 'admin-login']);
 const CONNECTION_TIMEOUT_MS = 7000;
-const APP_VERSION_CODE = 9;
 const NATIVE_APP_BRAND_NAME = 'Online Shop';
 const WEBSITE_BRAND_NAME = 'Online Shop';
 // Android APK stays an admin-only control panel; the website always opens
@@ -277,25 +276,16 @@ export default function App() {
     freeTrialEnabled: true,
     redeemTrialCodeEnabled: true,
     couponEnabled: true,
-    emailDeliveryEnabled: false,
-    emailDeliveryProvider: 'google-apps-script',
-    emailJsServiceId: '',
-    emailJsTemplateId: '',
-    emailJsPublicKey: '',
-    emailSenderName: 'Online Shop Shop',
-    emailReplyTo: '',
-    emailLogoUrl: '',
     showUserPanelInApp: true,
     showAdminPanelInApp: false,
     showUserPanelOnWebsite: true,
     showAdminPanelOnWebsite: true,
-    appMenuStoreEnabled: true,
-    appMenuRulesEnabled: true,
-    appMenuTrackEnabled: true,
-    appMenuFaqEnabled: true,
-    appMenuSupportEnabled: true,
-    appMenuTelegramEnabled: true,
-    appMenuAdminEnabled: true,
+    webMenuStoreEnabled: true,
+    webMenuRulesEnabled: true,
+    webMenuTrackEnabled: true,
+    webMenuFaqEnabled: true,
+    webMenuSupportEnabled: true,
+    webMenuTelegramEnabled: true,
     navbarStoreText: 'Store',
     navbarRulesText: 'Follow Rules',
     navbarTrackText: 'Track Order',
@@ -327,10 +317,6 @@ export default function App() {
     maintenanceMessage: 'We are currently updating the website. Please check back soon.',
     maintenanceContactText: 'Contact Support',
     maintenanceContactUrl: '',
-    forceUpdateEnabled: false,
-    forceUpdateMinimumVersionCode: APP_VERSION_CODE,
-    forceUpdateVersionLabel: '1.0.8',
-    forceUpdateTelegramUrl: '',
     footerBrandText: 'Online Shop Shop',
     footerYearText: '2026',
     footerCopyrightText: 'All rights reserved.',
@@ -341,7 +327,7 @@ export default function App() {
     productLogos: {}
   });
 
-  // Seed DB if empty on mount and setup Realtime Listeners
+  // Setup Realtime Listeners for all store collections
   useEffect(() => {
     // 1. Subscribe Products
     const unsubProducts = subscribeToPath<Record<string, Omit<Product, 'id'>>>('products', (data) => {
@@ -484,41 +470,19 @@ export default function App() {
     navigateTo('success');
   };
 
-  // Google Apps Script sends mail outside the app, then writes the result back
-  // to Firebase. Keep the already-open success card in sync with that update.
-  useEffect(() => {
-    if (!lastOrder?.id) return;
-
-    const latestOrder = orders.find(order => order.id === lastOrder.id);
-    if (!latestOrder || (
-      latestOrder.emailDeliveryStatus === lastOrder.emailDeliveryStatus &&
-      latestOrder.emailSentAt === lastOrder.emailSentAt
-    )) return;
-
-    setLastOrder(current => current?.id === latestOrder.id
-      ? {
-          ...current,
-          emailDeliveryStatus: latestOrder.emailDeliveryStatus,
-          emailSentAt: latestOrder.emailSentAt
-        }
-      : current);
-  }, [orders, lastOrder?.id, lastOrder?.emailDeliveryStatus, lastOrder?.emailSentAt]);
-
   const showUserPanel = ADMIN_ONLY_APP ? false : (isNativeApp
     ? settings.showUserPanelInApp !== false
     : settings.showUserPanelOnWebsite === true);
   const showAdminPanel = ADMIN_ONLY_APP ? true : (isNativeApp
     ? settings.showAdminPanelInApp === true
     : settings.showAdminPanelOnWebsite !== false);
-  // These controls are intentionally Android-only. The website can keep its
-  // own Admin/User panel visibility without inheriting the mobile menu choices.
-  const showStoreMenuItem = !isNativeApp || settings.appMenuStoreEnabled !== false;
-  const showRulesMenuItem = !isNativeApp || settings.appMenuRulesEnabled !== false;
-  const showTrackMenuItem = !isNativeApp || settings.appMenuTrackEnabled !== false;
-  const showFaqMenuItem = !isNativeApp || settings.appMenuFaqEnabled !== false;
-  const showSupportMenuItem = !isNativeApp || settings.appMenuSupportEnabled !== false;
-  const showTelegramMenuItem = (!isNativeApp || settings.appMenuTelegramEnabled !== false) && Boolean(settings.telegramUrl);
-  const showAdminMenuItem = !isNativeApp || settings.appMenuAdminEnabled !== false;
+  // Every website Menu entry has its own on/off switch in the Website Editor.
+  const showStoreMenuItem = settings.webMenuStoreEnabled !== false;
+  const showRulesMenuItem = settings.webMenuRulesEnabled !== false;
+  const showTrackMenuItem = settings.webMenuTrackEnabled !== false;
+  const showFaqMenuItem = settings.webMenuFaqEnabled !== false;
+  const showSupportMenuItem = settings.webMenuSupportEnabled !== false;
+  const showTelegramMenuItem = settings.webMenuTelegramEnabled !== false && Boolean(settings.telegramUrl);
   // The legacy Online Shop display name is upgraded in the UI while custom
   // names saved later in Website Editor remain untouched.
   const websiteBrandName = displayBrandName(settings.websiteName);
@@ -532,12 +496,7 @@ export default function App() {
   const visibleFooterBrand = isNativeApp
     ? NATIVE_APP_BRAND_NAME
     : displayBrandName(settings.footerBrandText, websiteBrandName);
-  const manualMaintenanceEnabled = settings.websiteMaintenanceEnabled ?? (
-    settings.forceUpdateEnabled !== true && settings.maintenanceEnabled === true
-  );
-  const forceUpdateMinimumVersionCode = Number(settings.forceUpdateMinimumVersionCode ?? 0);
-  const isForceUpdateScreen = isNativeApp && showUserPanel && settings.forceUpdateEnabled === true &&
-    forceUpdateMinimumVersionCode > APP_VERSION_CODE && currentSection !== 'admin' && currentSection !== 'admin-login';
+  const manualMaintenanceEnabled = settings.websiteMaintenanceEnabled ?? (settings.maintenanceEnabled === true);
   const isMaintenanceScreen = showUserPanel && manualMaintenanceEnabled === true &&
     currentSection !== 'admin' && currentSection !== 'admin-login' && currentSection !== 'auth';
   const maintenanceTitle = isNativeApp
@@ -637,7 +596,7 @@ export default function App() {
       {/* The public navigation is hidden in maintenance mode so users only see
           the maintenance card; the admin route remains available as usual. */}
       {/* No navbar on the Auth page — it is a full-screen sign-in experience. */}
-      {!ADMIN_ONLY_APP && currentSection !== 'auth' && !isMaintenanceScreen && !isForceUpdateScreen && <Navbar
+      {!ADMIN_ONLY_APP && currentSection !== 'auth' && !isMaintenanceScreen && <Navbar
         currentSection={currentSection}
         onNavigate={(sec) => {
           if (!showUserPanel && (USER_PANEL_SECTIONS.has(sec) || sec === 'prebooking')) return;
@@ -678,7 +637,7 @@ export default function App() {
         rulesSubtitle={settings.rulesSubtitle}
         rulesDoneText={settings.rulesDoneText}
         showUserMenu={showUserPanel}
-        showAdminMenu={showAdminPanel && showAdminMenuItem}
+        showAdminMenu={showAdminPanel}
         showStoreItem={showStoreMenuItem}
         showRulesItem={showRulesMenuItem}
         showTrackItem={showTrackMenuItem}
@@ -689,24 +648,7 @@ export default function App() {
 
       {/* Main Dynamic View Content */}
       <main className="flex-1">
-        {isForceUpdateScreen ? (
-          <div className="min-h-screen flex items-center justify-center px-4 py-16">
-            <div className="max-w-xl w-full text-center bg-slate-900/80 border border-emerald-500/30 rounded-3xl p-8 sm:p-12 shadow-2xl shadow-emerald-950/30">
-              <div className="mx-auto mb-5 w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <Download className="w-8 h-8" />
-              </div>
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-emerald-400">Update Required</p>
-              <h1 className="mt-2 text-3xl font-black text-white">New Version Available</h1>
-              <p className="mt-3 text-slate-400 leading-7">Version {settings.forceUpdateVersionLabel || 'latest'} is required to continue using {NATIVE_APP_BRAND_NAME}.</p>
-              <p className="mt-2 text-sm font-semibold text-slate-300">Download the latest app from our Telegram channel.</p>
-              {(settings.forceUpdateTelegramUrl || settings.telegramUrl) && (
-                <a href={settings.forceUpdateTelegramUrl || settings.telegramUrl} target="_blank" rel="noreferrer" className="inline-flex mt-7 items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 transition">
-                  <Download className="w-4 h-4" /> Download from Telegram
-                </a>
-              )}
-            </div>
-          </div>
-        ) : isMaintenanceScreen ? (
+        {isMaintenanceScreen ? (
           <div className="min-h-screen flex items-center justify-center px-4 py-16">
             <div className="max-w-xl w-full text-center bg-slate-900/80 border border-slate-800 rounded-3xl p-8 sm:p-12 shadow-2xl">
               <div className="mx-auto mb-5 w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
@@ -750,7 +692,6 @@ export default function App() {
             freeTrialEnabled={settings.freeTrialEnabled !== false}
             redeemTrialCodeEnabled={settings.redeemTrialCodeEnabled !== false}
             couponEnabled={settings.couponEnabled !== false}
-            emailDeliveryEnabled={settings.emailDeliveryEnabled === true}
             userEmail={currentUser?.email ?? ''}
             isLoading={isLoading}
             onOrderSuccess={handleOrderSuccess}
@@ -820,6 +761,7 @@ export default function App() {
             preBookings={preBookings}
             orders={orders}
             settings={settings}
+            settingsReady={isWebsiteSettingsReady}
             isAdminLoggedIn={isAdminLoggedIn}
             onAdminLoginSuccess={() => {
               setAdminLoggedInSynced(true);

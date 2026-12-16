@@ -12,7 +12,6 @@ import {
   Trash2, 
   Edit, 
   Search, 
-  Database, 
   CheckCircle2, 
   AlertTriangle, 
   Upload, 
@@ -41,14 +40,11 @@ import {
   updateData, 
   deleteData, 
   setData, 
-  seedInitialDataIfEmpty,
   deleteTrialKeyFromDb,
   clearTrialKeysFromDb,
   uploadProductLogo,
   uploadWebsiteLogo
 } from '../lib/firebase';
-
-const CURRENT_APP_VERSION_CODE = 9;
 
 interface AdminPortalProps {
   products: Product[];
@@ -60,6 +56,8 @@ interface AdminPortalProps {
   preBookings: PreBooking[];
   orders: Order[];
   settings: Settings;
+  /** True once the first settings/website snapshot has arrived from Firebase. */
+  settingsReady?: boolean;
   isAdminLoggedIn: boolean;
   onAdminLoginSuccess: () => void;
   onAdminLogout: () => void;
@@ -151,6 +149,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   preBookings,
   orders,
   settings,
+  settingsReady = false,
   isAdminLoggedIn,
   onAdminLoginSuccess,
   onAdminLogout
@@ -287,23 +286,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [websiteName, setWebsiteName] = useState(settings.websiteName ?? 'Online Shop Shop');
   const [freeTrialEnabled, setFreeTrialEnabled] = useState(settings.freeTrialEnabled !== false);
   const [redeemTrialCodeEnabled, setRedeemTrialCodeEnabled] = useState(settings.redeemTrialCodeEnabled !== false);
-  const [websiteSection, setWebsiteSection] = useState<'design' | 'menu' | 'checkout' | 'free-trial' | 'email' | 'maintenance'>('design');
+  const [websiteSection, setWebsiteSection] = useState<'design' | 'menu' | 'checkout' | 'free-trial' | 'maintenance'>('design');
   const [couponEnabled, setCouponEnabled] = useState(settings.couponEnabled !== false);
-  const [emailDeliveryEnabled, setEmailDeliveryEnabled] = useState(settings.emailDeliveryEnabled === true);
-  const [emailSenderName, setEmailSenderName] = useState(settings.emailSenderName ?? settings.websiteName ?? 'Online Shop Shop');
-  const [emailReplyTo, setEmailReplyTo] = useState(settings.emailReplyTo ?? '');
-  const [emailLogoUrl, setEmailLogoUrl] = useState(settings.emailLogoUrl ?? settings.websiteLogoUrl ?? '');
+  // Website menu items — every entry in the public Menu has its own ON/OFF.
+  const [webMenuStoreEnabled, setWebMenuStoreEnabled] = useState(settings.webMenuStoreEnabled !== false);
+  const [webMenuRulesEnabled, setWebMenuRulesEnabled] = useState(settings.webMenuRulesEnabled !== false);
+  const [webMenuTrackEnabled, setWebMenuTrackEnabled] = useState(settings.webMenuTrackEnabled !== false);
+  const [webMenuFaqEnabled, setWebMenuFaqEnabled] = useState(settings.webMenuFaqEnabled !== false);
+  const [webMenuSupportEnabled, setWebMenuSupportEnabled] = useState(settings.webMenuSupportEnabled !== false);
+  const [webMenuTelegramEnabled, setWebMenuTelegramEnabled] = useState(settings.webMenuTelegramEnabled !== false);
   const [showUserPanelInApp, setShowUserPanelInApp] = useState(settings.showUserPanelInApp !== false);
   const [showAdminPanelInApp, setShowAdminPanelInApp] = useState(settings.showAdminPanelInApp === true);
   const [showUserPanelOnWebsite, setShowUserPanelOnWebsite] = useState(settings.showUserPanelOnWebsite === true);
   const [showAdminPanelOnWebsite, setShowAdminPanelOnWebsite] = useState(settings.showAdminPanelOnWebsite !== false);
-  const [appMenuStoreEnabled, setAppMenuStoreEnabled] = useState(settings.appMenuStoreEnabled !== false);
-  const [appMenuRulesEnabled, setAppMenuRulesEnabled] = useState(settings.appMenuRulesEnabled !== false);
-  const [appMenuTrackEnabled, setAppMenuTrackEnabled] = useState(settings.appMenuTrackEnabled !== false);
-  const [appMenuFaqEnabled, setAppMenuFaqEnabled] = useState(settings.appMenuFaqEnabled !== false);
-  const [appMenuSupportEnabled, setAppMenuSupportEnabled] = useState(settings.appMenuSupportEnabled !== false);
-  const [appMenuTelegramEnabled, setAppMenuTelegramEnabled] = useState(settings.appMenuTelegramEnabled !== false);
-  const [appMenuAdminEnabled, setAppMenuAdminEnabled] = useState(settings.appMenuAdminEnabled !== false);
   const [navbarStoreText, setNavbarStoreText] = useState(settings.navbarStoreText ?? 'Store');
   const [navbarRulesText, setNavbarRulesText] = useState(settings.navbarRulesText ?? 'Follow Rules');
   const [navbarTrackText, setNavbarTrackText] = useState(settings.navbarTrackText ?? 'Track Order');
@@ -329,15 +324,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [heroEyebrowVisible, setHeroEyebrowVisible] = useState(settings.heroEyebrowVisible !== false);
   const [heroTitleVisible, setHeroTitleVisible] = useState(settings.heroTitleVisible !== false);
   const [heroSubtitle, setHeroSubtitle] = useState(settings.heroSubtitle ?? 'Select your software or gaming pass below. Receive your original license key immediately upon payment.');
-  const [maintenanceEnabled, setMaintenanceEnabled] = useState(settings.websiteMaintenanceEnabled ?? (settings.forceUpdateEnabled ? false : !!settings.maintenanceEnabled));
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(settings.websiteMaintenanceEnabled ?? (settings.maintenanceEnabled === true));
   const [maintenanceTitle, setMaintenanceTitle] = useState(settings.maintenanceTitle ?? 'Website Under Maintenance');
   const [maintenanceMessage, setMaintenanceMessage] = useState(settings.maintenanceMessage ?? 'We are currently updating the website. Please check back soon.');
   const [maintenanceContactText, setMaintenanceContactText] = useState(settings.maintenanceContactText ?? 'Contact Support');
   const [maintenanceContactUrl, setMaintenanceContactUrl] = useState(settings.maintenanceContactUrl ?? '');
-  const [forceUpdateEnabled, setForceUpdateEnabled] = useState(settings.forceUpdateEnabled === true);
-  const [forceUpdateMinimumVersionCode, setForceUpdateMinimumVersionCode] = useState(String(Number(settings.forceUpdateMinimumVersionCode ?? CURRENT_APP_VERSION_CODE)));
-  const [forceUpdateVersionLabel, setForceUpdateVersionLabel] = useState(settings.forceUpdateVersionLabel ?? '1.0.8');
-  const [forceUpdateTelegramUrl, setForceUpdateTelegramUrl] = useState(settings.forceUpdateTelegramUrl ?? settings.telegramUrl ?? '');
   const [footerBrandText, setFooterBrandText] = useState(settings.footerBrandText ?? 'Online Shop Shop');
   const [footerYearText, setFooterYearText] = useState(settings.footerYearText ?? '2026');
   const [footerCopyrightText, setFooterCopyrightText] = useState(settings.footerCopyrightText ?? 'All rights reserved.');
@@ -364,7 +355,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     stock: licenseKeys.filter(k => !k.used).length,
     delivered: licenseKeys.filter(k => k.used).length
   }), [orders, licenseKeys]);
-  // Sync settings when props change from Firebase
+  // Sync the non-website settings when props change from Firebase
   useEffect(() => {
     if (settings) {
       setFamApiKeyInput(settings.famGatewayApiKey ?? '');
@@ -373,70 +364,71 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setApkNameSetting(settings.apkAppName ?? '');
       setApkVersionSetting(settings.apkVersion ?? '');
       setSetupChannelUrlSetting(settings.setupChannelUrl ?? '');
-      setWebsiteLogoUrl(settings.websiteLogoUrl ?? '/logo.jpg');
-      setWebsiteName(settings.websiteName ?? 'Online Shop Shop');
-      setFreeTrialEnabled(settings.freeTrialEnabled !== false);
-      setRedeemTrialCodeEnabled(settings.redeemTrialCodeEnabled !== false);
-      setCouponEnabled(settings.couponEnabled !== false);
-      setEmailDeliveryEnabled(settings.emailDeliveryEnabled === true);
-      setEmailSenderName(settings.emailSenderName ?? settings.websiteName ?? 'Online Shop Shop');
-      setEmailReplyTo(settings.emailReplyTo ?? '');
-      setEmailLogoUrl(settings.emailLogoUrl ?? settings.websiteLogoUrl ?? '');
-      setShowUserPanelInApp(settings.showUserPanelInApp !== false);
-      setShowAdminPanelInApp(settings.showAdminPanelInApp === true);
-      setShowUserPanelOnWebsite(settings.showUserPanelOnWebsite === true);
-      setShowAdminPanelOnWebsite(settings.showAdminPanelOnWebsite !== false);
-      setAppMenuStoreEnabled(settings.appMenuStoreEnabled !== false);
-      setAppMenuRulesEnabled(settings.appMenuRulesEnabled !== false);
-      setAppMenuTrackEnabled(settings.appMenuTrackEnabled !== false);
-      setAppMenuFaqEnabled(settings.appMenuFaqEnabled !== false);
-      setAppMenuSupportEnabled(settings.appMenuSupportEnabled !== false);
-      setAppMenuTelegramEnabled(settings.appMenuTelegramEnabled !== false);
-      setAppMenuAdminEnabled(settings.appMenuAdminEnabled !== false);
-      setNavbarStoreText(settings.navbarStoreText ?? 'Store');
-      setNavbarRulesText(settings.navbarRulesText ?? 'Follow Rules');
-      setNavbarTrackText(settings.navbarTrackText ?? 'Track Order');
-      setNavbarFaqText(settings.navbarFaqText ?? 'FAQ');
-      setNavbarSupportText(settings.navbarSupportText ?? 'Support');
-      setNavbarTelegramText(settings.navbarTelegramText ?? 'Telegram Support');
-      setNavbarAdminText(settings.navbarAdminText ?? 'Admin');
-      setNavbarMenuText(settings.navbarMenuText ?? 'Menu');
-      setNavbarCloseText(settings.navbarCloseText ?? 'Close');
-      setNavbarTagline(settings.navbarTagline ?? 'Instant Digital License & Key Portal');
-      setNavbarStoreDescription(settings.navbarStoreDescription ?? 'Products & Licenses');
-      setNavbarRulesDescription(settings.navbarRulesDescription ?? 'Flag Ban Safety');
-      setNavbarTrackDescription(settings.navbarTrackDescription ?? 'Find Key by Order ID');
-      setNavbarFaqDescription(settings.navbarFaqDescription ?? 'Frequently Asked Questions');
-      setNavbarSupportDescription(settings.navbarSupportDescription ?? 'Contact & Ticket');
-      setNavbarTelegramDescription(settings.navbarTelegramDescription ?? 'Telegram Support');
-      setNavbarAdminDescription(settings.navbarAdminDescription ?? 'Login to Control Panel');
-      setRulesTitle(settings.rulesTitle ?? 'Follow Rules');
-      setRulesSubtitle(settings.rulesSubtitle ?? 'Flag Ban Safety Notice');
-      setRulesDoneText(settings.rulesDoneText ?? 'Done & Close');
-      setHeroEyebrow(settings.heroEyebrow ?? 'Auto-Delivery License Portal');
-      setHeroTitle(settings.heroTitle ?? 'Online Shop Shop');
-      setHeroEyebrowVisible(settings.heroEyebrowVisible !== false);
-      setHeroTitleVisible(settings.heroTitleVisible !== false);
-      setHeroSubtitle(settings.heroSubtitle ?? 'Select your software or gaming pass below. Receive your original license key immediately upon payment.');
-      setMaintenanceEnabled(settings.websiteMaintenanceEnabled ?? (settings.forceUpdateEnabled ? false : !!settings.maintenanceEnabled));
-      setMaintenanceTitle(settings.maintenanceTitle ?? 'Website Under Maintenance');
-      setMaintenanceMessage(settings.maintenanceMessage ?? 'We are currently updating the website. Please check back soon.');
-      setMaintenanceContactText(settings.maintenanceContactText ?? 'Contact Support');
-      setMaintenanceContactUrl(settings.maintenanceContactUrl ?? '');
-      setForceUpdateEnabled(settings.forceUpdateEnabled === true);
-      setForceUpdateMinimumVersionCode(String(Number(settings.forceUpdateMinimumVersionCode ?? CURRENT_APP_VERSION_CODE)));
-      setForceUpdateVersionLabel(settings.forceUpdateVersionLabel ?? '1.0.8');
-      setForceUpdateTelegramUrl(settings.forceUpdateTelegramUrl ?? settings.telegramUrl ?? '');
-      setFooterBrandText(settings.footerBrandText ?? 'Online Shop Shop');
-      setFooterYearText(settings.footerYearText ?? '2026');
-      setFooterCopyrightText(settings.footerCopyrightText ?? 'All rights reserved.');
-      setFooterStoreText(settings.footerStoreText ?? 'Store');
-      setFooterTrackText(settings.footerTrackText ?? 'Track Order');
-      setFooterFaqText(settings.footerFaqText ?? 'FAQ');
-      setFooterSupportText(settings.footerSupportText ?? 'Support');
-      setProductLogos(settings.productLogos ?? {});
     }
   }, [settings]);
+
+  // The Website Editor loads its fields exactly once, right after the first
+  // settings/website snapshot arrives. From then on the editor owns these
+  // values and auto-saves every change, so a later Firebase echo can never
+  // overwrite text the admin is still typing.
+  const websiteHydratedRef = React.useRef(false);
+  useEffect(() => {
+    if (!settingsReady || websiteHydratedRef.current || !settings) return;
+    setWebsiteLogoUrl(settings.websiteLogoUrl ?? '/logo.jpg');
+    setWebsiteName(settings.websiteName ?? 'Online Shop Shop');
+    setFreeTrialEnabled(settings.freeTrialEnabled !== false);
+    setRedeemTrialCodeEnabled(settings.redeemTrialCodeEnabled !== false);
+    setCouponEnabled(settings.couponEnabled !== false);
+    setWebMenuStoreEnabled(settings.webMenuStoreEnabled !== false);
+    setWebMenuRulesEnabled(settings.webMenuRulesEnabled !== false);
+    setWebMenuTrackEnabled(settings.webMenuTrackEnabled !== false);
+    setWebMenuFaqEnabled(settings.webMenuFaqEnabled !== false);
+    setWebMenuSupportEnabled(settings.webMenuSupportEnabled !== false);
+    setWebMenuTelegramEnabled(settings.webMenuTelegramEnabled !== false);
+    setShowUserPanelInApp(settings.showUserPanelInApp !== false);
+    setShowAdminPanelInApp(settings.showAdminPanelInApp === true);
+    setShowUserPanelOnWebsite(settings.showUserPanelOnWebsite === true);
+    setShowAdminPanelOnWebsite(settings.showAdminPanelOnWebsite !== false);
+    setNavbarStoreText(settings.navbarStoreText ?? 'Store');
+    setNavbarRulesText(settings.navbarRulesText ?? 'Follow Rules');
+    setNavbarTrackText(settings.navbarTrackText ?? 'Track Order');
+    setNavbarFaqText(settings.navbarFaqText ?? 'FAQ');
+    setNavbarSupportText(settings.navbarSupportText ?? 'Support');
+    setNavbarTelegramText(settings.navbarTelegramText ?? 'Telegram Support');
+    setNavbarAdminText(settings.navbarAdminText ?? 'Admin');
+    setNavbarMenuText(settings.navbarMenuText ?? 'Menu');
+    setNavbarCloseText(settings.navbarCloseText ?? 'Close');
+    setNavbarTagline(settings.navbarTagline ?? 'Instant Digital License & Key Portal');
+    setNavbarStoreDescription(settings.navbarStoreDescription ?? 'Products & Licenses');
+    setNavbarRulesDescription(settings.navbarRulesDescription ?? 'Flag Ban Safety');
+    setNavbarTrackDescription(settings.navbarTrackDescription ?? 'Find Key by Order ID');
+    setNavbarFaqDescription(settings.navbarFaqDescription ?? 'Frequently Asked Questions');
+    setNavbarSupportDescription(settings.navbarSupportDescription ?? 'Contact & Ticket');
+    setNavbarTelegramDescription(settings.navbarTelegramDescription ?? 'Telegram Support');
+    setNavbarAdminDescription(settings.navbarAdminDescription ?? 'Login to Control Panel');
+    setRulesTitle(settings.rulesTitle ?? 'Follow Rules');
+    setRulesSubtitle(settings.rulesSubtitle ?? 'Flag Ban Safety Notice');
+    setRulesDoneText(settings.rulesDoneText ?? 'Done & Close');
+    setHeroEyebrow(settings.heroEyebrow ?? 'Auto-Delivery License Portal');
+    setHeroTitle(settings.heroTitle ?? 'Online Shop Shop');
+    setHeroEyebrowVisible(settings.heroEyebrowVisible !== false);
+    setHeroTitleVisible(settings.heroTitleVisible !== false);
+    setHeroSubtitle(settings.heroSubtitle ?? 'Select your software or gaming pass below. Receive your original license key immediately upon payment.');
+    setMaintenanceEnabled(settings.websiteMaintenanceEnabled ?? (settings.maintenanceEnabled === true));
+    setMaintenanceTitle(settings.maintenanceTitle ?? 'Website Under Maintenance');
+    setMaintenanceMessage(settings.maintenanceMessage ?? 'We are currently updating the website. Please check back soon.');
+    setMaintenanceContactText(settings.maintenanceContactText ?? 'Contact Support');
+    setMaintenanceContactUrl(settings.maintenanceContactUrl ?? '');
+    setFooterBrandText(settings.footerBrandText ?? 'Online Shop Shop');
+    setFooterYearText(settings.footerYearText ?? '2026');
+    setFooterCopyrightText(settings.footerCopyrightText ?? 'All rights reserved.');
+    setFooterStoreText(settings.footerStoreText ?? 'Store');
+    setFooterTrackText(settings.footerTrackText ?? 'Track Order');
+    setFooterFaqText(settings.footerFaqText ?? 'FAQ');
+    setFooterSupportText(settings.footerSupportText ?? 'Support');
+    setProductLogos(settings.productLogos ?? {});
+    websiteHydratedRef.current = true;
+  }, [settings, settingsReady]);
 
   // 7. Orders Filter Search
   const [orderSearchTerm, setOrderSearchTerm] = useState('');
@@ -969,15 +961,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
-  // SAVE SETTINGS
+  // SAVE SETTINGS — admin credentials, gateway key, APK and setup links.
+  // Website Editor values are auto-saved by the effect below.
   const handleSaveSettings = async () => {
     if (savingSettings) return;
-    const minimumVersionCode = Math.max(1, Math.floor(Number(forceUpdateMinimumVersionCode) || CURRENT_APP_VERSION_CODE));
-    const telegramUpdateUrl = forceUpdateTelegramUrl.trim();
-    if (forceUpdateEnabled && !telegramUpdateUrl) {
-      alert('Paste the Telegram post or channel link before enabling Force App Update.');
-      return;
-    }
     setSavingSettings(true);
     setSettingsSavedMsg(false);
     try {
@@ -992,75 +979,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           appName: apkNameSetting.trim(),
           version: apkVersionSetting.trim()
         }),
-        setData('settings/setup', { channelUrl: setupChannelUrlSetting.trim() }),
-        setData('settings/website', {
-          websiteLogoUrl: websiteLogoUrl.trim(),
-          websiteName: websiteName.trim(),
-          freeTrialEnabled,
-          redeemTrialCodeEnabled,
-          couponEnabled,
-          emailDeliveryEnabled,
-          emailDeliveryProvider: 'google-apps-script',
-          emailSenderName: emailSenderName.trim(),
-          emailReplyTo: emailReplyTo.trim(),
-          emailLogoUrl: emailLogoUrl.trim(),
-          showUserPanelInApp,
-          showAdminPanelInApp,
-          showUserPanelOnWebsite,
-          showAdminPanelOnWebsite,
-          appMenuStoreEnabled,
-          appMenuRulesEnabled,
-          appMenuTrackEnabled,
-          appMenuFaqEnabled,
-          appMenuSupportEnabled,
-          appMenuTelegramEnabled,
-          appMenuAdminEnabled,
-          navbarStoreText: navbarStoreText.trim(),
-          navbarRulesText: navbarRulesText.trim(),
-          navbarTrackText: navbarTrackText.trim(),
-          navbarFaqText: navbarFaqText.trim(),
-          navbarSupportText: navbarSupportText.trim(),
-          navbarTelegramText: navbarTelegramText.trim(),
-          navbarAdminText: navbarAdminText.trim(),
-          navbarMenuText: navbarMenuText.trim(),
-          navbarCloseText: navbarCloseText.trim(),
-          navbarTagline: navbarTagline.trim(),
-          navbarStoreDescription: navbarStoreDescription.trim(),
-          navbarRulesDescription: navbarRulesDescription.trim(),
-          navbarTrackDescription: navbarTrackDescription.trim(),
-          navbarFaqDescription: navbarFaqDescription.trim(),
-          navbarSupportDescription: navbarSupportDescription.trim(),
-          navbarTelegramDescription: navbarTelegramDescription.trim(),
-          navbarAdminDescription: navbarAdminDescription.trim(),
-          rulesTitle: rulesTitle.trim(),
-          rulesSubtitle: rulesSubtitle.trim(),
-          rulesDoneText: rulesDoneText.trim(),
-          heroEyebrow: heroEyebrow.trim(),
-          heroTitle: heroTitle.trim(),
-          heroEyebrowVisible,
-          heroTitleVisible,
-          heroSubtitle: heroSubtitle.trim(),
-          // Older APKs only understand maintenanceEnabled. Keeping this true
-          // during a force update blocks those versions too.
-          maintenanceEnabled: forceUpdateEnabled || maintenanceEnabled,
-          websiteMaintenanceEnabled: maintenanceEnabled,
-          maintenanceTitle: maintenanceTitle.trim(),
-          maintenanceMessage: maintenanceMessage.trim(),
-          maintenanceContactText: forceUpdateEnabled ? 'Download Latest Version' : maintenanceContactText.trim(),
-          maintenanceContactUrl: forceUpdateEnabled ? telegramUpdateUrl : maintenanceContactUrl.trim(),
-          forceUpdateEnabled,
-          forceUpdateMinimumVersionCode: minimumVersionCode,
-          forceUpdateVersionLabel: forceUpdateVersionLabel.trim() || 'Latest',
-          forceUpdateTelegramUrl: telegramUpdateUrl,
-          footerBrandText: footerBrandText.trim(),
-          footerYearText: footerYearText.trim(),
-          footerCopyrightText: footerCopyrightText.trim(),
-          footerStoreText: footerStoreText.trim(),
-          footerTrackText: footerTrackText.trim(),
-          footerFaqText: footerFaqText.trim(),
-          footerSupportText: footerSupportText.trim(),
-          productLogos
-        })
+        setData('settings/setup', { channelUrl: setupChannelUrlSetting.trim() })
       ]);
       setSettingsSavedMsg(true);
       setTimeout(() => setSettingsSavedMsg(false), 3000);
@@ -1072,13 +991,95 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
-  // SEED DEFAULT DATABASE
-  const handleSeedDatabase = async () => {
-    if (confirm('Populate database with default sample products, prices, and stock keys?')) {
-      await seedInitialDataIfEmpty();
-      alert('Default data generated!');
-    }
-  };
+  // ---- Website Editor auto-save -------------------------------------------
+  // There is no Save button in the Website Editor: every toggle and field is
+  // written to Firebase shortly after the admin stops touching it. The value
+  // is written to settings/website/<key> so nothing else is disturbed.
+  const websiteSaveTimerRef = React.useRef<number | null>(null);
+  const buildWebsiteSettings = () => ({
+    websiteLogoUrl: websiteLogoUrl.trim(),
+    websiteName: websiteName.trim(),
+    freeTrialEnabled,
+    redeemTrialCodeEnabled,
+    couponEnabled,
+    showUserPanelInApp,
+    showAdminPanelInApp,
+    showUserPanelOnWebsite,
+    showAdminPanelOnWebsite,
+    webMenuStoreEnabled,
+    webMenuRulesEnabled,
+    webMenuTrackEnabled,
+    webMenuFaqEnabled,
+    webMenuSupportEnabled,
+    webMenuTelegramEnabled,
+    navbarStoreText: navbarStoreText.trim(),
+    navbarRulesText: navbarRulesText.trim(),
+    navbarTrackText: navbarTrackText.trim(),
+    navbarFaqText: navbarFaqText.trim(),
+    navbarSupportText: navbarSupportText.trim(),
+    navbarTelegramText: navbarTelegramText.trim(),
+    navbarAdminText: navbarAdminText.trim(),
+    navbarMenuText: navbarMenuText.trim(),
+    navbarCloseText: navbarCloseText.trim(),
+    navbarTagline: navbarTagline.trim(),
+    navbarStoreDescription: navbarStoreDescription.trim(),
+    navbarRulesDescription: navbarRulesDescription.trim(),
+    navbarTrackDescription: navbarTrackDescription.trim(),
+    navbarFaqDescription: navbarFaqDescription.trim(),
+    navbarSupportDescription: navbarSupportDescription.trim(),
+    navbarTelegramDescription: navbarTelegramDescription.trim(),
+    navbarAdminDescription: navbarAdminDescription.trim(),
+    rulesTitle: rulesTitle.trim(),
+    rulesSubtitle: rulesSubtitle.trim(),
+    rulesDoneText: rulesDoneText.trim(),
+    heroEyebrow: heroEyebrow.trim(),
+    heroTitle: heroTitle.trim(),
+    heroEyebrowVisible,
+    heroTitleVisible,
+    heroSubtitle: heroSubtitle.trim(),
+    maintenanceEnabled,
+    websiteMaintenanceEnabled: maintenanceEnabled,
+    maintenanceTitle: maintenanceTitle.trim(),
+    maintenanceMessage: maintenanceMessage.trim(),
+    maintenanceContactText: maintenanceContactText.trim(),
+    maintenanceContactUrl: maintenanceContactUrl.trim(),
+    // Force App Update was removed from the editor — keep the flag off.
+    forceUpdateEnabled: false,
+    footerBrandText: footerBrandText.trim(),
+    footerYearText: footerYearText.trim(),
+    footerCopyrightText: footerCopyrightText.trim(),
+    footerStoreText: footerStoreText.trim(),
+    footerTrackText: footerTrackText.trim(),
+    footerFaqText: footerFaqText.trim(),
+    footerSupportText: footerSupportText.trim(),
+    productLogos
+  });
+
+  useEffect(() => {
+    if (!settingsReady || !websiteHydratedRef.current) return;
+    if (websiteSaveTimerRef.current !== null) window.clearTimeout(websiteSaveTimerRef.current);
+    websiteSaveTimerRef.current = window.setTimeout(() => {
+      websiteSaveTimerRef.current = null;
+      setData('settings/website', buildWebsiteSettings()).catch(err => {
+        console.error('Website settings auto-save failed:', err);
+      });
+    }, 700);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    settingsReady, websiteLogoUrl, websiteName, freeTrialEnabled, redeemTrialCodeEnabled,
+    couponEnabled, showUserPanelInApp, showAdminPanelInApp, showUserPanelOnWebsite, showAdminPanelOnWebsite,
+    webMenuStoreEnabled, webMenuRulesEnabled, webMenuTrackEnabled, webMenuFaqEnabled,
+    webMenuSupportEnabled, webMenuTelegramEnabled,
+    navbarStoreText, navbarRulesText, navbarTrackText, navbarFaqText, navbarSupportText,
+    navbarTelegramText, navbarAdminText, navbarMenuText, navbarCloseText, navbarTagline,
+    navbarStoreDescription, navbarRulesDescription, navbarTrackDescription, navbarFaqDescription,
+    navbarSupportDescription, navbarTelegramDescription, navbarAdminDescription,
+    rulesTitle, rulesSubtitle, rulesDoneText,
+    heroEyebrow, heroTitle, heroEyebrowVisible, heroTitleVisible, heroSubtitle,
+    maintenanceEnabled, maintenanceTitle, maintenanceMessage, maintenanceContactText, maintenanceContactUrl,
+    footerBrandText, footerYearText, footerCopyrightText, footerStoreText, footerTrackText,
+    footerFaqText, footerSupportText, productLogos
+  ]);
 
   return (
     <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6">
@@ -1093,13 +1094,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleSeedDatabase}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 text-xs font-bold transition-all"
-            title="Populate initial demo data"
-          >
-            <Database className="w-3.5 h-3.5" /> Seed DB
-          </button>
           <button
             onClick={onAdminLogout}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 text-xs font-bold transition-all"
@@ -2153,7 +2147,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
               {([
                 ['design', 'Design & Branding'], ['menu', 'Menu & Panels'], ['checkout', 'Checkout'],
-                ['free-trial', 'Free Trial'], ['email', 'Email'], ['maintenance', 'Maintenance & Update']
+                ['free-trial', 'Free Trial'], ['maintenance', 'Maintenance & Update']
               ] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setWebsiteSection(id)} className={`shrink-0 rounded-xl px-3 py-2.5 text-xs font-bold transition ${websiteSection === id ? 'bg-emerald-500 text-slate-950' : 'bg-white/5 border border-white/10 text-slate-400 hover:text-white'}`}>{label}</button>)}
             </div>
             <div className={websiteSection === 'design' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'hidden'}>
@@ -2209,7 +2203,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className={websiteSection === 'checkout' ? 'flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/10 p-4' : 'hidden'}>
               <div>
                 <h4 className="text-sm font-bold text-white">Coupon Code</h4>
-                <p className="mt-1 text-xs text-slate-400">Show or hide the coupon code field for users. When hidden, Email Address automatically becomes step 3.</p>
+                <p className="mt-1 text-xs text-slate-400">Show or hide the coupon code field for users. When hidden, the apply-coupon step is skipped entirely.</p>
               </div>
               <button
                 type="button"
@@ -2218,39 +2212,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               >
                 {couponEnabled ? 'ENABLED' : 'DISABLED'}
               </button>
-            </div>
-            <div className={websiteSection === 'email' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-4' : 'hidden'}>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-sm font-bold text-white">Automatic License Key Email</h4>
-                  <p className="mt-1 text-xs text-slate-400">After a normal paid purchase, send the assigned license key to the buyer's email automatically. Free trials and pre-bookings are not emailed.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEmailDeliveryEnabled(enabled => !enabled)}
-                  className={`shrink-0 rounded-xl px-4 py-2 text-xs font-black transition ${emailDeliveryEnabled ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400' : 'bg-white/10 text-slate-300 hover:bg-white/20'}`}
-                >
-                  {emailDeliveryEnabled ? 'ENABLED' : 'DISABLED'}
-                </button>
-              </div>
-              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-[11px] leading-5 text-emerald-100/80">
-                Free Google Apps Script delivery is active. It checks pending paid orders every minute and sends the license key through Gmail. No EmailJS account, key, template or domain whitelist is required.
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Reply-to Email (Optional)</label>
-                  <input type="email" value={emailReplyTo} onChange={e => setEmailReplyTo(e.target.value)} placeholder="support@example.com" className="w-full bg-slate-900 border border-white/10 text-white text-xs rounded-xl p-3" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Sender / Store Name</label>
-                  <input value={emailSenderName} onChange={e => setEmailSenderName(e.target.value)} placeholder="Online Shop Shop" className="w-full bg-slate-900 border border-white/10 text-white text-xs rounded-xl p-3" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Email Logo URL</label>
-                  <input type="url" value={emailLogoUrl} onChange={e => setEmailLogoUrl(e.target.value)} placeholder="https://.../onlineshop-logo.png" className="w-full bg-slate-900 border border-white/10 text-white text-xs rounded-xl p-3" />
-                  <p className="mt-1.5 text-[10px] text-slate-500">Use a public HTTPS logo URL so it appears in the Gmail email header.</p>
-                </div>
-              </div>
             </div>
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
@@ -2266,18 +2227,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </div>
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
-                <h4 className="text-sm font-bold text-white">Mobile App Menu Items</h4>
-                <p className="mt-1 text-xs text-slate-400">Choose exactly which options are visible inside the Android app Menu. These controls do not change the website menu.</p>
+                <h4 className="text-sm font-bold text-white">Website Menu Items</h4>
+                <p className="mt-1 text-xs text-slate-400">Switch each entry of the public website Menu on or off. Changes save automatically — no Save button needed.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button type="button" onClick={() => setAppMenuStoreEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuStoreEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Store</span><span className="text-[10px] font-black">{appMenuStoreEnabled ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setAppMenuRulesEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuRulesEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Follow Rules</span><span className="text-[10px] font-black">{appMenuRulesEnabled ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setAppMenuTrackEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuTrackEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Track Order</span><span className="text-[10px] font-black">{appMenuTrackEnabled ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setAppMenuFaqEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuFaqEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">FAQ</span><span className="text-[10px] font-black">{appMenuFaqEnabled ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setAppMenuSupportEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuSupportEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Support</span><span className="text-[10px] font-black">{appMenuSupportEnabled ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setAppMenuTelegramEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuTelegramEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Telegram Support</span><span className="text-[10px] font-black">{appMenuTelegramEnabled ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setAppMenuAdminEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${appMenuAdminEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Admin / Control Panel</span><span className="text-[10px] font-black">{appMenuAdminEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuStoreEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuStoreEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Store</span><span className="text-[10px] font-black">{webMenuStoreEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuRulesEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuRulesEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Follow Rules</span><span className="text-[10px] font-black">{webMenuRulesEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuTrackEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuTrackEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Track Order</span><span className="text-[10px] font-black">{webMenuTrackEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuFaqEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuFaqEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">FAQ</span><span className="text-[10px] font-black">{webMenuFaqEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuSupportEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuSupportEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Support</span><span className="text-[10px] font-black">{webMenuSupportEnabled ? 'ON' : 'OFF'}</span></button>
+                <button type="button" onClick={() => setWebMenuTelegramEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuTelegramEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Telegram Support</span><span className="text-[10px] font-black">{webMenuTelegramEnabled ? 'ON' : 'OFF'}</span></button>
               </div>
+              <p className="text-[11px] text-slate-500">Logout stays visible always so signed-in users can always return to the Auth page.</p>
             </div>
           </div>
           <div className={websiteSection === 'design' ? 'bg-white/5 border border-white/10 rounded-3xl p-6 space-y-5' : 'hidden'}>
@@ -2368,31 +2329,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Maintenance Message</label><textarea rows={3} value={maintenanceMessage} onChange={e=>setMaintenanceMessage(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Contact Button Text</label><input value={maintenanceContactText} onChange={e=>setMaintenanceContactText(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div><div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Contact URL</label><input value={maintenanceContactUrl} onChange={e=>setMaintenanceContactUrl(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div></div>
           </div>
-          <div className={websiteSection === 'maintenance' ? 'bg-white/5 border border-emerald-500/20 rounded-3xl p-6 space-y-5' : 'hidden'}>
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h4 className="text-sm font-bold text-white">Force App Update</h4>
-                <p className="text-xs text-slate-400 mt-1">Block older installed APKs and send users to your Telegram update link. Enable only after the new APK has been uploaded to Telegram.</p>
-              </div>
-              <button type="button" onClick={() => setForceUpdateEnabled(v => !v)} className={`shrink-0 px-4 py-2 rounded-xl text-xs font-black ${forceUpdateEnabled ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-slate-950'}`}>{forceUpdateEnabled ? 'ON' : 'OFF'}</button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Required Version Code</label>
-                <input type="number" min="1" value={forceUpdateMinimumVersionCode} onChange={e=>setForceUpdateMinimumVersionCode(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" />
-                <p className="mt-1 text-[10px] text-slate-500">This APK is code {CURRENT_APP_VERSION_CODE}. Keep this code for the current APK; use a higher code only for a newer APK.</p>
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Latest Version Label</label>
-                <input value={forceUpdateVersionLabel} onChange={e=>setForceUpdateVersionLabel(e.target.value)} placeholder="1.0.0" className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Telegram APK / Post Link</label>
-                <input type="url" value={forceUpdateTelegramUrl} onChange={e=>setForceUpdateTelegramUrl(e.target.value)} placeholder="https://t.me/your_channel/..." className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" />
-              </div>
-            </div>
-            <p className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 px-3 py-2.5 text-[11px] leading-5 text-emerald-100/80">Newer apps show a dedicated “New Version Available” Telegram screen. Already-installed old APKs are blocked through their maintenance card and receive a “Download Latest Version” Telegram button.</p>
-          </div>
           <div className={websiteSection === 'design' ? 'bg-white/5 border border-white/10 rounded-3xl p-6 space-y-5' : 'hidden'}>
             <h4 className="text-sm font-bold text-white">Footer Content</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2405,7 +2341,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <div><label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Footer Support Link</label><input value={footerSupportText} onChange={e=>setFooterSupportText(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3" /></div>
             </div>
           </div>
-          <button onClick={handleSaveSettings} disabled={savingSettings} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20">{savingSettings ? 'Saving Website...' : 'Save Website Changes'}</button>
+          <p className="text-[11px] text-center text-slate-500">Changes save automatically — there is no Save button. Every toggle and field is written to Firebase as soon as you stop editing it.</p>
         </div>
       )}
 
