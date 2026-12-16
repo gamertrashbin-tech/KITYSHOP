@@ -84,7 +84,11 @@ export async function resolvePaidSelection(input) {
   const originalPrice = Math.round(singleKeyPrice * (isPreBooking ? 1 : quantity) * 100) / 100;
   const coupon = getMatchingCoupon(coupons, input.couponCode, isPreBooking);
   if (coupon?.minOrderValue && originalPrice < Number(coupon.minOrderValue)) throw new Error(`Coupon requires a minimum order of ₹${coupon.minOrderValue}.`);
-  const rawDiscount = coupon?.type === 'percentage' ? Math.round((originalPrice * Number(coupon.value || 0)) * 100) / 100 : Number(coupon?.value || 0);
+  // Percentage coupons: discount = price × value ÷ 100 (whole rupees, matching
+  // the storefront's displayed total). The previous formula multiplied by the
+  // rate without dividing by 100, so any percentage coupon zeroed the total
+  // and the server rejected the checkout.
+  const rawDiscount = coupon?.type === 'percentage' ? Math.round((originalPrice * Number(coupon.value || 0)) / 100) : Number(coupon?.value || 0);
   const discountAmount = Math.min(originalPrice, Math.max(0, rawDiscount)), finalAmount = Math.round((originalPrice - discountAmount) * 100) / 100;
   if (finalAmount <= 0) throw new Error('The final amount must be greater than ₹0.');
   return { productId: input.productId, productName: String(product.name || 'Digital Key'), durationId: input.durationId, durationName: `${duration.name} (${duration.unit})`, quantity, singleKeyPrice, originalPrice, discountAmount, finalAmount, coupon: coupon ? { id: coupon.id, code: coupon.code, usageCount: Number(coupon.usageCount || 0) } : null, emailDeliveryEnabled: settings.emailDeliveryEnabled === true, orderType: isPreBooking ? 'prebooking' : 'purchase', preBookingId: preBooking?.id || null, releaseDate: preBooking?.releaseDate || null, famGatewayApiKey: String(process.env.FAMGATEWAY_API_KEY || famGatewaySettings?.apiKey || '').trim() };
