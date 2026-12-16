@@ -473,9 +473,13 @@ export default function App() {
   const showUserPanel = ADMIN_ONLY_APP ? false : (isNativeApp
     ? settings.showUserPanelInApp !== false
     : settings.showUserPanelOnWebsite === true);
-  const showAdminPanel = ADMIN_ONLY_APP ? true : (isNativeApp
+  // Website Editor toggle — it only hides the Admin entry from the menu.
+  const showAdminPanelSetting = ADMIN_ONLY_APP ? true : (isNativeApp
     ? settings.showAdminPanelInApp === true
     : settings.showAdminPanelOnWebsite !== false);
+  // A signed-in admin can ALWAYS open the control panel, even when the toggle
+  // is off — otherwise turning it off would blank the page after login.
+  const showAdminPanel = showAdminPanelSetting || isAdminLoggedIn;
   // Every website Menu entry has its own on/off switch in the Website Editor.
   const showStoreMenuItem = settings.webMenuStoreEnabled !== false;
   const showRulesMenuItem = settings.webMenuRulesEnabled !== false;
