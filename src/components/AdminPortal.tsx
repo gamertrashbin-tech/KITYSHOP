@@ -255,6 +255,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [couponPerUserLimitInput, setCouponPerUserLimitInput] = useState(0);
   const [couponPrebookingOnlyInput, setCouponPrebookingOnlyInput] = useState(false);
   const [couponActiveInput, setCouponActiveInput] = useState(true);
+  // Optional scope: the coupon only works on this product / duration / price.
+  const [couponProductIdInput, setCouponProductIdInput] = useState('');
+  const [couponDurationIdInput, setCouponDurationIdInput] = useState('');
+  const [couponPriceIdInput, setCouponPriceIdInput] = useState('');
 
   // 5b. Pre-Booking State
   const [preBookingModalOpen, setPreBookingModalOpen] = useState(false);
@@ -818,14 +822,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // COUPON CRUD
   const handleOpenCouponModal = (coupon?: Coupon) => {
-    if (coupon) { setCouponEditId(coupon.id); setCouponCodeInput(coupon.code); setCouponTypeInput(coupon.type); setCouponValueInput(coupon.value); setCouponMinOrderInput(coupon.minOrderValue || 0); setCouponExpiryInput(coupon.expiryDate || ''); setCouponUsageLimitInput(coupon.usageLimit || 0); setCouponPerUserLimitInput(coupon.perUserLimit || 0); setCouponPrebookingOnlyInput(!!coupon.prebookingOnly); setCouponActiveInput(coupon.active !== false); }
-    else { setCouponEditId(null); setCouponCodeInput(''); setCouponTypeInput('percentage'); setCouponValueInput(10); setCouponMinOrderInput(0); setCouponExpiryInput(''); setCouponUsageLimitInput(0); setCouponPerUserLimitInput(0); setCouponPrebookingOnlyInput(false); setCouponActiveInput(true); }
+    if (coupon) { setCouponEditId(coupon.id); setCouponCodeInput(coupon.code); setCouponTypeInput(coupon.type); setCouponValueInput(coupon.value); setCouponMinOrderInput(coupon.minOrderValue || 0); setCouponExpiryInput(coupon.expiryDate || ''); setCouponUsageLimitInput(coupon.usageLimit || 0); setCouponPerUserLimitInput(coupon.perUserLimit || 0); setCouponPrebookingOnlyInput(!!coupon.prebookingOnly); setCouponActiveInput(coupon.active !== false); setCouponProductIdInput(coupon.productId || ''); setCouponDurationIdInput(coupon.durationId || ''); setCouponPriceIdInput(coupon.priceId || ''); }
+    else { setCouponEditId(null); setCouponCodeInput(''); setCouponTypeInput('percentage'); setCouponValueInput(10); setCouponMinOrderInput(0); setCouponExpiryInput(''); setCouponUsageLimitInput(0); setCouponPerUserLimitInput(0); setCouponPrebookingOnlyInput(false); setCouponActiveInput(true); setCouponProductIdInput(''); setCouponDurationIdInput(''); setCouponPriceIdInput(''); }
     setCouponModalOpen(true);
   };
 
   const handleSaveCoupon = async () => {
     if (!couponCodeInput.trim() || couponValueInput <= 0) return;
-    const payload = { code: couponCodeInput.trim().toUpperCase(), type: couponTypeInput, value: couponValueInput, minOrderValue: couponMinOrderInput || 0, expiryDate: couponExpiryInput || null, usageLimit: couponUsageLimitInput || 0, perUserLimit: couponPerUserLimitInput || 0, prebookingOnly: couponPrebookingOnlyInput, active: couponActiveInput };
+    const payload = { code: couponCodeInput.trim().toUpperCase(), type: couponTypeInput, value: couponValueInput, minOrderValue: couponMinOrderInput || 0, expiryDate: couponExpiryInput || null, usageLimit: couponUsageLimitInput || 0, perUserLimit: couponPerUserLimitInput || 0, prebookingOnly: couponPrebookingOnlyInput, active: couponActiveInput, productId: couponProductIdInput || null, durationId: couponDurationIdInput || null, priceId: couponPriceIdInput || null };
     if (couponEditId) await updateData(`coupons/${couponEditId}`, payload); else await pushData('coupons', { ...payload, usageCount: 0, createdAt: Date.now() });
     setCouponModalOpen(false); setCouponEditId(null);
   };
@@ -1803,6 +1807,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <tr>
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Code</th>
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Discount</th>
+                  <th className="px-4 py-3.5 font-bold whitespace-nowrap">Works On</th>
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Min Order</th>
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Usage</th><th className="px-4 py-3.5 font-bold whitespace-nowrap">Type</th><th className="px-4 py-3.5 font-bold whitespace-nowrap">Expiry</th>
                   <th className="px-4 py-3.5 font-bold text-right whitespace-nowrap">Actions</th>
@@ -1813,6 +1818,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <tr key={c.id} className="hover:bg-slate-900/30 transition-colors">
                     <td className="px-4 py-3.5 font-mono font-bold text-emerald-400 whitespace-nowrap">{c.code}</td>
                     <td className="px-4 py-3.5 font-bold whitespace-nowrap">{c.type === 'percentage' ? `${c.value}%` : `₹${c.value}`}</td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      {(() => {
+                        const productName = c.productId ? products.find(p => p.id === c.productId)?.name : null;
+                        const durationObj = c.durationId ? durations.find(d => d.id === c.durationId) : null;
+                        const priceObj = c.priceId ? prices.find(p => p.id === c.priceId) : null;
+                        if (!productName && !durationObj && !priceObj) return <span className="text-slate-500">All products</span>;
+                        return <span className="text-emerald-300 font-bold">{[productName, durationObj ? `${durationObj.name} ${durationObj.unit}` : null, priceObj ? `₹${priceObj.price}` : null].filter(Boolean).join(' · ') || 'All products'}</span>;
+                      })()}
+                    </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">₹{c.minOrderValue || 0}</td>
                     <td className="px-4 py-3.5 whitespace-nowrap">{c.usageCount||0} / {Number(c.usageLimit||0)>0 ? c.usageLimit : 'Unlimited'}</td><td className="px-4 py-3.5 whitespace-nowrap">{c.prebookingOnly ? 'Pre-booking only' : 'All orders'}</td><td className="px-4 py-3.5 whitespace-nowrap">{c.expiryDate || 'No expiry'}</td>
                     <td className="px-4 py-3.5 text-right whitespace-nowrap">
@@ -2709,6 +2723,45 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 onChange={(e) => setCouponValueInput(parseFloat(e.target.value) || 0)}
                 className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
               />
+            </div>
+
+            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-3">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Works On — Product</label>
+                <select
+                  value={couponProductIdInput}
+                  onChange={(e) => { setCouponProductIdInput(e.target.value); setCouponDurationIdInput(''); setCouponPriceIdInput(''); }}
+                  className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="">All products (everywhere)</option>
+                  {products.filter(p => p.enabled !== false).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Duration</label>
+                <select
+                  value={couponDurationIdInput}
+                  onChange={(e) => { setCouponDurationIdInput(e.target.value); setCouponPriceIdInput(''); }}
+                  disabled={!couponProductIdInput}
+                  className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <option value="">{couponProductIdInput ? 'All durations of this product' : 'Choose a product first'}</option>
+                  {durations.filter(d => d.productId === couponProductIdInput).map(d => <option key={d.id} value={d.id}>{d.name} ({d.unit})</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Price</label>
+                <select
+                  value={couponPriceIdInput}
+                  onChange={(e) => setCouponPriceIdInput(e.target.value)}
+                  disabled={!couponDurationIdInput}
+                  className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <option value="">{couponDurationIdInput ? 'Any price for this duration' : 'Choose a duration first'}</option>
+                  {prices.filter(p => p.productId === couponProductIdInput && p.durationId === couponDurationIdInput).map(p => <option key={p.id} value={p.id}>₹{p.price}</option>)}
+                </select>
+              </div>
+              <p className="text-[10px] leading-4 text-emerald-200/70">Leave all three on the top option to make this code work everywhere. Pick a product (and optionally duration/price) so the code only discounts that selection. The same code can exist again for another product/duration/price — the matching one applies.</p>
             </div>
 
             <div>

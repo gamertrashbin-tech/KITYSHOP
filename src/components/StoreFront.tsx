@@ -437,6 +437,27 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const currentPrice = (isPreBooking && activePreBooking?.priceOverride != null) ? Number(activePreBooking.priceOverride) : normalPrice;
   const checkoutBasePrice = currentPrice;
 
+  // A coupon may be scoped to a product / duration / price. Empty scope = works
+  // everywhere, so global coupons still match before anything is selected.
+  const scopeWeight = (coupon: Coupon) =>
+    (coupon.priceId ? 4 : 0) + (coupon.durationId ? 2 : 0) + (coupon.productId ? 1 : 0);
+  const couponMatchesSelection = (coupon: Coupon) => {
+    if (coupon.productId && coupon.productId !== selectedProductId) return false;
+    if (coupon.durationId && coupon.durationId !== selectedDurationId) return false;
+    if (coupon.priceId && coupon.priceId !== (currentPriceObj?.id || '')) return false;
+    return true;
+  };
+  // Coupons that can discount the current selection. The coupon box only shows
+  // when at least one exists — click a product/duration that has a coupon and
+  // the "Coupon Code" option appears right away. Pre-booking-only codes are
+  // offered only while the pre-booking option is selected.
+  const applicableCoupons = coupons.filter(c =>
+    c.active !== false
+    && couponMatchesSelection(c)
+    && (!c.prebookingOnly || isPreBooking)
+  );
+  const showCouponSection = couponEnabled && applicableCoupons.length > 0;
+
   // Reset duration and coupon when product changes
   useEffect(() => {
     setSelectedDurationId('');
@@ -470,18 +491,34 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     }
   }, [focusPreBooking, preBookings, products, onPreBookingFocusHandled]);
 
-  // Re-validate coupon if duration or price changes
+  // Re-validate the applied coupon whenever the selection or coupon list
+  // changes: it must still exist, still be in scope, and meet its minimum.
   useEffect(() => {
-    if (appliedCoupon && checkoutBasePrice > 0) {
-      if (appliedCoupon.minOrderValue && checkoutBasePrice < appliedCoupon.minOrderValue) {
-        setAppliedCoupon(null);
-        setCouponMessage({
-          type: 'warning',
-          text: `Coupon removed — requires minimum order of ₹${appliedCoupon.minOrderValue}`
-        });
-      }
+    if (!appliedCoupon) return;
+    if (!coupons.some(c => c.id === appliedCoupon.id && c.active !== false)) {
+      setAppliedCoupon(null);
+      setCouponMessage({ type: 'warning', text: 'Coupon removed — it is no longer active.' });
+      return;
     }
-  }, [selectedDurationId, checkoutBasePrice]);
+    if (!couponMatchesSelection(appliedCoupon)) {
+      setAppliedCoupon(null);
+      setCouponMessage({ type: 'warning', text: 'Coupon removed — it does not apply to this selection.' });
+      return;
+    }
+    if (appliedCoupon.prebookingOnly && !isPreBooking) {
+      setAppliedCoupon(null);
+      setCouponMessage({ type: 'warning', text: 'Coupon removed — it is valid for pre-booking only.' });
+      return;
+    }
+    if (appliedCoupon.minOrderValue && checkoutBasePrice > 0 && checkoutBasePrice < appliedCoupon.minOrderValue) {
+      setAppliedCoupon(null);
+      setCouponMessage({
+        type: 'warning',
+        text: `Coupon removed — requires minimum order of ₹${appliedCoupon.minOrderValue}`
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDurationId, selectedProductId, checkoutBasePrice, appliedCoupon, coupons, isPreBooking]);
 
   // Return Skeleton Loader while loading products and prices from DB
   if (isLoading) {
@@ -499,9 +536,9 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   }
   const finalAmount = Math.max(0, checkoutBasePrice - discountAmount);
 
-  // Coupon Handler
-  const handleApplyCoupon = () => {
-    const code = couponCodeInput.trim().toUpperCase();
+  // Coupon Handler — pass a code to apply a suggested chip directly.
+  const handleApplyCoupon = (codeOverride?: string) => {
+    const code = (codeOverride ?? couponCodeInput).trim().toUpperCase();
     if (!code) {
       setAppliedCoupon(null);
       setCouponMessage(null);
@@ -516,7 +553,17 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
       return;
     }
 
-    const matchedCoupon = coupons.find(c => c.code.toUpperCase() === code && c.active !== false);
+    // The same code may exist for several product/duration/price scopes.
+    // Prefer the entry that matches this exact selection (most specific wins).
+    const sameCode = coupons.filter(c => c.code.toUpperCase() === code && c.active !== false);
+    const scopedMatches = sameCode.filter(couponMatchesSelection)
+      .sort((first, second) => scopeWeight(second) - scopeWeight(first));
+    const matchedCoupon = scopedMatches[0];
+    if (sameCode.length > 0 && !matchedCoupon) {
+      setAppliedCoupon(null);
+      setCouponMessage({ type: 'error', text: 'This coupon is not valid for the selected product, duration or price.' });
+      return;
+    }
     if (matchedCoupon && matchedCoupon.prebookingOnly && !isPreBooking) {
       setAppliedCoupon(null);
       setCouponMessage({ type: 'error', text: 'This coupon is valid for pre-booking only.' });
@@ -860,11 +907,28 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 </div>
               )}
 
-              {/* Coupon Code */}
-              {couponEnabled && <div>
+              {/* Coupon Code — appears as soon as the selected product/duration
+                  has at least one coupon that can discount it. */}
+              {showCouponSection && <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                   {isPreBooking ? 3 : 3}. Coupon Code (Optional)
                 </label>
+                {!appliedCoupon && applicableCoupons.length > 0 && (
+                  <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">Available for this selection:</span>
+                    {applicableCoupons.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => { setCouponCodeInput(c.code); handleApplyCoupon(c.code); }}
+                        className="px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-black font-mono hover:bg-emerald-500/20 transition"
+                        title={`Apply ${c.code}`}
+                      >
+                        {c.code} · {c.type === 'percentage' ? `${c.value}% OFF` : `₹${c.value} OFF`}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <input
@@ -878,7 +942,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={handleApplyCoupon}
+                    onClick={() => handleApplyCoupon()}
                     className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-bold transition-all active:scale-95 hover:bg-white/10"
                   >
                     Apply

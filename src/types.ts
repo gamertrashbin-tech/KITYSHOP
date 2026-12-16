@@ -93,6 +93,10 @@ export interface Coupon {
   perUserLimit?: number;
   prebookingOnly?: boolean;
   active?: boolean;
+  /** Optional scope — empty/null means the coupon works everywhere. */
+  productId?: string | null;
+  durationId?: string | null;
+  priceId?: string | null;
   createdAt?: number;
 }
 

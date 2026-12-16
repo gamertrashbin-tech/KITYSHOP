@@ -25,10 +25,28 @@ export async function dbGetWithEtag(path) { return firebaseRequest(path, { heade
 export function randomId(prefix = '') { return `${prefix}${crypto.randomBytes(10).toString('hex')}`; }
 export function isValidEmail(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim()); }
 
-function getMatchingCoupon(coupons, code, prebooking = false) {
+// A coupon may be scoped to a product / duration / price row. Empty scope =
+// works everywhere. When the same code exists for several scopes, the most
+// specific matching entry wins (price > duration > product > global).
+function couponScopeWeight(coupon) { return (String(coupon.priceId || '').trim() ? 4 : 0) + (String(coupon.durationId || '').trim() ? 2 : 0) + (String(coupon.productId || '').trim() ? 1 : 0); }
+function couponMatchesSelection(coupon, scope = {}) {
+  const productId = String(coupon.productId || '').trim();
+  const durationId = String(coupon.durationId || '').trim();
+  const priceId = String(coupon.priceId || '').trim();
+  if (productId && productId !== String(scope.productId || '')) return false;
+  if (durationId && durationId !== String(scope.durationId || '')) return false;
+  if (priceId && priceId !== String(scope.priceId || '')) return false;
+  return true;
+}
+function getMatchingCoupon(coupons, code, prebooking = false, scope = {}) {
   const normalized = String(code || '').trim().toUpperCase(); if (!normalized) return null;
-  const coupon = Object.entries(coupons || {}).map(([id, value]) => ({ id, ...(value || {}) })).find(value => String(value.code || '').trim().toUpperCase() === normalized);
-  if (!coupon || coupon.active === false) throw new Error('This coupon is not available.');
+  const sameCode = Object.entries(coupons || {}).map(([id, value]) => ({ id, ...(value || {}) })).filter(value => String(value.code || '').trim().toUpperCase() === normalized);
+  const usable = sameCode.filter(value => value.active !== false && couponMatchesSelection(value, scope));
+  if (!usable.length) {
+    if (sameCode.some(value => value.active !== false)) throw new Error('This coupon is not valid for the selected product, duration or price.');
+    throw new Error('This coupon is not available.');
+  }
+  const coupon = usable.sort((first, second) => couponScopeWeight(second) - couponScopeWeight(first))[0];
   if (coupon.prebookingOnly && !prebooking) throw new Error('This coupon is valid for pre-booking only.');
   if (Number(coupon.usageLimit || 0) > 0 && Number(coupon.usageCount || 0) >= Number(coupon.usageLimit)) throw new Error('This coupon has reached its usage limit.');
   if (coupon.expiryDate && new Date(`${coupon.expiryDate}T23:59:59`).getTime() < Date.now()) throw new Error('This coupon has expired.');
@@ -65,6 +83,8 @@ export async function resolvePaidSelection(input) {
 
   const quantity = 1;
   let singleKeyPrice = 0;
+  // The selected price row — its id scopes product/duration/price coupons.
+  const selectedPriceRecord = Object.entries(prices || {}).map(([id, value]) => ({ id, ...(value || {}) })).find(value => value?.productId === input.productId && value?.durationId === input.durationId);
 
   if (isPreBooking) {
     const priceRecord = Object.values(prices || {}).find(value => value?.productId === input.productId && value?.durationId === input.durationId);
@@ -82,7 +102,7 @@ export async function resolvePaidSelection(input) {
   }
 
   const originalPrice = Math.round(singleKeyPrice * (isPreBooking ? 1 : quantity) * 100) / 100;
-  const coupon = getMatchingCoupon(coupons, input.couponCode, isPreBooking);
+  const coupon = getMatchingCoupon(coupons, input.couponCode, isPreBooking, { productId: input.productId, durationId: input.durationId, priceId: selectedPriceRecord?.id || '' });
   if (coupon?.minOrderValue && originalPrice < Number(coupon.minOrderValue)) throw new Error(`Coupon requires a minimum order of ₹${coupon.minOrderValue}.`);
   // Percentage coupons: discount = price × value ÷ 100 (whole rupees, matching
   // the storefront's displayed total). The previous formula multiplied by the
