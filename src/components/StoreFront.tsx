@@ -1074,16 +1074,25 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 </button>
               )}
 
-              {/* One-line delivery status — replaces the old Save QR card */}
+              {/* One-line delivery status — replaces the old Save QR card.
+                  Emoji ticks are replaced with lucide SVG icons. */}
               {qrSentState !== 'idle' && (
-                <p className={`text-[11px] font-bold text-center leading-relaxed ${
+                <p className={`text-[11px] font-bold text-center leading-relaxed flex items-center justify-center gap-1.5 ${
                   qrSentState === 'sent' || qrSentState === 'saved' ? 'text-emerald-400' :
                   qrSentState === 'failed' ? 'text-rose-400' : 'text-orange-400'
                 }`}>
-                  {qrSentState === 'sending' && 'Sending the QR code to your Telegram chat…'}
-                  {qrSentState === 'sent' && '✅ QR code sent to your Telegram chat — open the chat, long-press the image and choose “Save to Gallery”.'}
-                  {qrSentState === 'saved' && '✅ QR code saved to your device.'}
-                  {qrSentState === 'failed' && 'Could not send the QR code. Please try again or contact support.'}
+                  {(qrSentState === 'sent' || qrSentState === 'saved') && (
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  {qrSentState === 'failed' && (
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {qrSentState === 'sending' && 'Sending the QR code to your Telegram chat…'}
+                    {qrSentState === 'sent' && 'QR code sent to your Telegram chat — open the chat, long-press the image and choose “Save to Gallery”.'}
+                    {qrSentState === 'saved' && 'QR code saved to your device.'}
+                    {qrSentState === 'failed' && 'Could not send the QR code. Please try again or contact support.'}
+                  </span>
                 </p>
               )}
               <button
