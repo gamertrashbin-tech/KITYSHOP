@@ -276,8 +276,6 @@ export default function App() {
     freeTrialEnabled: true,
     redeemTrialCodeEnabled: true,
     couponEnabled: true,
-    showUserPanelInApp: true,
-    showAdminPanelInApp: false,
     showUserPanelOnWebsite: true,
     showAdminPanelOnWebsite: true,
     webMenuStoreEnabled: true,
@@ -470,13 +468,11 @@ export default function App() {
     navigateTo('success');
   };
 
-  const showUserPanel = ADMIN_ONLY_APP ? false : (isNativeApp
-    ? settings.showUserPanelInApp !== false
-    : settings.showUserPanelOnWebsite === true);
+  // The Android APK is admin-only: the store panel never renders there, so no
+  // app-side panel toggles exist. Website visibility is controlled by the editor.
+  const showUserPanel = ADMIN_ONLY_APP ? false : settings.showUserPanelOnWebsite === true;
   // Website Editor toggle — it only hides the Admin entry from the menu.
-  const showAdminPanelSetting = ADMIN_ONLY_APP ? true : (isNativeApp
-    ? settings.showAdminPanelInApp === true
-    : settings.showAdminPanelOnWebsite !== false);
+  const showAdminPanelSetting = ADMIN_ONLY_APP ? true : settings.showAdminPanelOnWebsite !== false;
   // A signed-in admin can ALWAYS open the control panel, even when the toggle
   // is off — otherwise turning it off would blank the page after login.
   const showAdminPanel = showAdminPanelSetting || isAdminLoggedIn;

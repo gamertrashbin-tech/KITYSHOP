@@ -295,8 +295,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [webMenuFaqEnabled, setWebMenuFaqEnabled] = useState(settings.webMenuFaqEnabled !== false);
   const [webMenuSupportEnabled, setWebMenuSupportEnabled] = useState(settings.webMenuSupportEnabled !== false);
   const [webMenuTelegramEnabled, setWebMenuTelegramEnabled] = useState(settings.webMenuTelegramEnabled !== false);
-  const [showUserPanelInApp, setShowUserPanelInApp] = useState(settings.showUserPanelInApp !== false);
-  const [showAdminPanelInApp, setShowAdminPanelInApp] = useState(settings.showAdminPanelInApp === true);
   const [showUserPanelOnWebsite, setShowUserPanelOnWebsite] = useState(settings.showUserPanelOnWebsite === true);
   const [showAdminPanelOnWebsite, setShowAdminPanelOnWebsite] = useState(settings.showAdminPanelOnWebsite !== false);
   const [navbarStoreText, setNavbarStoreText] = useState(settings.navbarStoreText ?? 'Store');
@@ -385,8 +383,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setWebMenuFaqEnabled(settings.webMenuFaqEnabled !== false);
     setWebMenuSupportEnabled(settings.webMenuSupportEnabled !== false);
     setWebMenuTelegramEnabled(settings.webMenuTelegramEnabled !== false);
-    setShowUserPanelInApp(settings.showUserPanelInApp !== false);
-    setShowAdminPanelInApp(settings.showAdminPanelInApp === true);
     setShowUserPanelOnWebsite(settings.showUserPanelOnWebsite === true);
     setShowAdminPanelOnWebsite(settings.showAdminPanelOnWebsite !== false);
     setNavbarStoreText(settings.navbarStoreText ?? 'Store');
@@ -1002,8 +998,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     freeTrialEnabled,
     redeemTrialCodeEnabled,
     couponEnabled,
-    showUserPanelInApp,
-    showAdminPanelInApp,
     showUserPanelOnWebsite,
     showAdminPanelOnWebsite,
     webMenuStoreEnabled,
@@ -1067,7 +1061,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     settingsReady, websiteLogoUrl, websiteName, freeTrialEnabled, redeemTrialCodeEnabled,
-    couponEnabled, showUserPanelInApp, showAdminPanelInApp, showUserPanelOnWebsite, showAdminPanelOnWebsite,
+    couponEnabled, showUserPanelOnWebsite, showAdminPanelOnWebsite,
     webMenuStoreEnabled, webMenuRulesEnabled, webMenuTrackEnabled, webMenuFaqEnabled,
     webMenuSupportEnabled, webMenuTelegramEnabled,
     navbarStoreText, navbarRulesText, navbarTrackText, navbarFaqText, navbarSupportText,
@@ -2215,12 +2209,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </div>
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
-                <h4 className="text-sm font-bold text-white">App & Website Panel Visibility</h4>
-                <p className="mt-1 text-xs text-slate-400">Control where users see the Store and where the Admin menu is available. Keep at least one panel enabled on each platform.</p>
+                <h4 className="text-sm font-bold text-white">Website Panel Visibility</h4>
+                <p className="mt-1 text-xs text-slate-400">Control whether visitors see the Store and whether the Admin menu entry appears on the website. A signed-in admin can always open the Control Panel.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button type="button" onClick={() => setShowUserPanelInApp(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${showUserPanelInApp ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Mobile App: User Store</span><span className="text-[10px] font-black">{showUserPanelInApp ? 'ON' : 'OFF'}</span></button>
-                <button type="button" onClick={() => setShowAdminPanelInApp(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${showAdminPanelInApp ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Mobile App: Admin Panel</span><span className="text-[10px] font-black">{showAdminPanelInApp ? 'ON' : 'OFF'}</span></button>
                 <button type="button" onClick={() => setShowUserPanelOnWebsite(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${showUserPanelOnWebsite ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Website: User Store</span><span className="text-[10px] font-black">{showUserPanelOnWebsite ? 'ON' : 'OFF'}</span></button>
                 <button type="button" onClick={() => setShowAdminPanelOnWebsite(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${showAdminPanelOnWebsite ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Website: Admin Menu</span><span className="text-[10px] font-black">{showAdminPanelOnWebsite ? 'ON' : 'OFF'}</span></button>
               </div>

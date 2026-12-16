@@ -152,8 +152,6 @@ export interface Settings {
   /** Keeps the admin-created manual trial-code redemption option available. */
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
-  showUserPanelInApp?: boolean;
-  showAdminPanelInApp?: boolean;
   showUserPanelOnWebsite?: boolean;
   showAdminPanelOnWebsite?: boolean;
   /** Website Menu items — each public navbar entry has its own on/off switch. */
