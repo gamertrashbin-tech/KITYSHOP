@@ -544,7 +544,11 @@ export default function App() {
   const returnFromAdmin = useCallback(() => {
     setIsAdminLoggedIn(false);
     navigationHistoryRef.current = [];
-    const destination = ADMIN_ONLY_APP ? 'admin-login' : (showUserPanel ? 'home' : 'admin-login');
+    // The Store has no sign-out option, so logging out of the admin panel
+    // returns to the Auth page unless a store account is still signed in.
+    const destination = ADMIN_ONLY_APP
+      ? 'admin-login'
+      : (currentUserRef.current && showUserPanel ? 'home' : 'auth');
     currentSectionRef.current = destination;
     setCurrentSection(destination);
   }, [showUserPanel]);
