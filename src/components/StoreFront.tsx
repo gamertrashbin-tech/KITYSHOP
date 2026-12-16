@@ -56,6 +56,8 @@ interface StoreFrontProps {
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
   emailDeliveryEnabled?: boolean;
+  /** Signed-in account email — auto-applied as the license key email. */
+  userEmail?: string;
   isLoading?: boolean;
   onOrderSuccess: (order: Order) => void;
 }
@@ -191,6 +193,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   redeemTrialCodeEnabled = true,
   couponEnabled = true,
   emailDeliveryEnabled = false,
+  userEmail = '',
   isLoading = false,
   onOrderSuccess
 }) => {
@@ -199,7 +202,10 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const [couponCodeInput, setCouponCodeInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [couponMessage, setCouponMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
-  const [customerEmail, setCustomerEmail] = useState<string>('');
+  // No email field in checkout — the signed-in account's email is applied
+  // automatically for license key delivery.
+  const [manualEmail, setManualEmail] = useState<string>('');
+  const customerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail.trim()) ? userEmail.trim() : manualEmail.trim();
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [checkoutNotice, setCheckoutNotice] = useState<{ title: string; message: string } | null>(null);
   const [isPreBooking, setIsPreBooking] = useState(false);
@@ -582,7 +588,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     // Trial codes are reusable: the same code can be activated by unlimited users.
     // We only increment an atomic usage counter; the code remains active.
     try {
-      await recordTrialActivation(matchedKey.id, trialUserEmail);
+      await recordTrialActivation(matchedKey.id, trialUserEmail || userEmail);
     } catch (activationError) {
       console.error('Trial activation error:', activationError);
       setTrialErrorMessage('Trial activation failed. Please try again.');
@@ -659,8 +665,8 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const handleInitiatePayment = async () => {
     if (!selectedProductId || !selectedDurationId || finalAmount <= 0) return;
 
-    if (!isPreBooking && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
-      showCheckoutNotice('Email address required', 'Please enter a valid email address to receive your license key.');
+    if (!isPreBooking && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      showCheckoutNotice('Account email missing', 'Your account has no valid email address. Please contact support.');
       return;
     }
 
@@ -683,7 +689,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           productId: selectedProductId,
           durationId: selectedDurationId,
           couponCode: appliedCoupon?.code || '',
-          customerEmail: customerEmail.trim(),
+          customerEmail,
           // Telegram user id — lets the server push the QR into the user's
           // bot chat so they can save it to the gallery natively.
           tgUserId: (() => {
@@ -888,20 +894,23 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 )}
               </div>}
 
-              {/* Customer Email Input */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                  {isPreBooking ? (couponEnabled ? 4 : 3) : (couponEnabled ? 4 : 3)}. Email Address {isPreBooking ? '(Optional for Receipt)' : '(Required for License Key)'}
-                </label>
-                <input
-                  type="email"
-                  placeholder="your.email@example.com"
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  required={!isPreBooking}
-                  className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                />
-              </div>
+              {/* License key email comes from the signed-in account. The input
+                  only appears when there is no account email (e.g. an admin
+                  session that never created a user account). */}
+              {!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    Email Address {isPreBooking ? '(Optional for Receipt)' : '(Required for License Key)'}
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="your.email@example.com"
+                    value={manualEmail}
+                    onChange={(e) => setManualEmail(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  />
+                </div>
+              )}
 
             </div>
 
@@ -1154,7 +1163,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Email Address (Optional)</label>
-                      <input type="email" placeholder="user@example.com" value={trialUserEmail} onChange={(e) => setTrialUserEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white font-medium text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500" />
+                      <input type="email" placeholder="user@example.com" value={trialUserEmail || userEmail} onChange={(e) => setTrialUserEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white font-medium text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500" />
                     </div>
                     <button type="submit" className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"><Zap className="w-4 h-4" /><span>Activate Trial Code</span></button>
                 </form>

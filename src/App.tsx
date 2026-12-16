@@ -751,6 +751,7 @@ export default function App() {
             redeemTrialCodeEnabled={settings.redeemTrialCodeEnabled !== false}
             couponEnabled={settings.couponEnabled !== false}
             emailDeliveryEnabled={settings.emailDeliveryEnabled === true}
+            userEmail={currentUser?.email ?? ''}
             isLoading={isLoading}
             onOrderSuccess={handleOrderSuccess}
           />
