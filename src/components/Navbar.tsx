@@ -20,6 +20,8 @@ interface NavbarProps {
   onNavigate: (section: string) => void;
   isAdmin: boolean;
   onAdminLogout: () => void;
+  /** Ends the session (user or admin) and returns to the Auth page. */
+  onLogout?: () => void;
   telegramUrl?: string;
   telegramSupportUrl?: string;
   websiteName?: string;
@@ -60,6 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   isAdmin,
   onAdminLogout,
+  onLogout,
   telegramUrl = '',
   telegramSupportUrl = '',
   websiteName = 'Online Shop Shop',
@@ -285,8 +288,26 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
               </>}
 
-              {/* Auth / account entries are intentionally NOT shown in the
-                  menu — the Store itself opens the login gate when needed. */}
+              {/* Logout — ends the session and returns to the Auth page */}
+              {onLogout && (
+                <div className="pt-2 border-t border-white/10">
+                  <button
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold bg-black/80 backdrop-blur-md text-rose-400 hover:text-white hover:bg-rose-500/20 border border-rose-500/25 transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400">
+                        <LogOut className="w-4 h-4" />
+                      </div>
+                      <span>Logout</span>
+                    </div>
+                    <span className="text-xs text-slate-500">Sign out to Auth page</span>
+                  </button>
+                </div>
+              )}
 
 
             </div>

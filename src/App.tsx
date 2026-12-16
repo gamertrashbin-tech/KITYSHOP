@@ -56,6 +56,11 @@ export default function App() {
   const [focusPreBooking, setFocusPreBooking] = useState(false);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
+  const isAdminLoggedInRef = useRef(false);
+  const setAdminLoggedInSynced = useCallback((value: boolean) => {
+    isAdminLoggedInRef.current = value;
+    setIsAdminLoggedIn(value);
+  }, []);
   // Signed-in store account (from the Auth page) — restored from localStorage.
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => loadSession());
   const currentUserRef = useRef<AppUser | null>(currentUser);
@@ -70,10 +75,11 @@ export default function App() {
   const [isRetryingConnection, setIsRetryingConnection] = useState(false);
 
   // Signed-out visitors are sent to the Auth page instead of the Store —
-  // the menu itself never lists any auth option.
+  // the menu itself never lists any auth option. An active admin session
+  // also unlocks the Store (admin logs in without a user account).
   const gateSection = useCallback((section: string) => {
     if (ADMIN_ONLY_APP) return section;
-    if (USER_PANEL_SECTIONS.has(section) && !currentUserRef.current) return 'auth';
+    if (USER_PANEL_SECTIONS.has(section) && !currentUserRef.current && !isAdminLoggedInRef.current) return 'auth';
     return section;
   }, []);
 
@@ -542,7 +548,7 @@ export default function App() {
     : (settings.maintenanceMessage ?? 'We are currently updating the website. Please check back soon.');
 
   const returnFromAdmin = useCallback(() => {
-    setIsAdminLoggedIn(false);
+    setAdminLoggedInSynced(false);
     navigationHistoryRef.current = [];
     // The Store has no sign-out option, so logging out of the admin panel
     // returns to the Auth page unless a store account is still signed in.
@@ -573,12 +579,23 @@ export default function App() {
   }, [setCurrentUserSynced]);
 
   const handleAdminLoginFromAuth = useCallback(() => {
-    // Admin tab on the Auth page opens the admin panel directly.
-    setIsAdminLoggedIn(true);
+    // Admin credentials on the Auth page open the admin panel directly.
+    setAdminLoggedInSynced(true);
     navigationHistoryRef.current = [];
     currentSectionRef.current = 'admin';
     setCurrentSection('admin');
-  }, []);
+  }, [setAdminLoggedInSynced]);
+
+  // Menu Logout — ends BOTH the store session and the admin session and
+  // returns to the Auth page (the Store itself has no sign-out option).
+  const handleFullLogout = useCallback(() => {
+    clearSession();
+    setCurrentUserSynced(null);
+    setAdminLoggedInSynced(false);
+    navigationHistoryRef.current = [];
+    currentSectionRef.current = 'auth';
+    setCurrentSection('auth');
+  }, [setCurrentUserSynced, setAdminLoggedInSynced]);
 
   // Keep each platform on an available panel when an admin changes its
   // visibility settings in real time.
@@ -635,6 +652,7 @@ export default function App() {
         }}
         isAdmin={isAdminLoggedIn}
         onAdminLogout={returnFromAdmin}
+        onLogout={handleFullLogout}
         telegramUrl={settings.telegramUrl}
         telegramSupportUrl={settings.telegramUrl}
         websiteName={visibleBrandName}
@@ -803,7 +821,7 @@ export default function App() {
             settings={settings}
             isAdminLoggedIn={isAdminLoggedIn}
             onAdminLoginSuccess={() => {
-              setIsAdminLoggedIn(true);
+              setAdminLoggedInSynced(true);
               navigateTo('admin');
             }}
             onAdminLogout={returnFromAdmin}
