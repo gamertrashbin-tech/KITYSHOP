@@ -84,8 +84,21 @@ export function AuthPage({
         setError(result.error);
         return;
       }
+
+      if (mode === 'signup') {
+        // Account created — do NOT sign in automatically. Move to the
+        // Sign In tab with the email pre-filled so the user logs in with
+        // the same email + password they just created.
+        setMode('signin');
+        setNameInput('');
+        setPasswordInput('');
+        setShowPassword(false);
+        setNotice('Account created! Sign in with your email and password.');
+        return;
+      }
+
       onUserLogin(result.user);
-      setNotice(mode === 'signup' ? 'Account created successfully!' : `Welcome back, ${result.user.name || result.user.email}!`);
+      setNotice(`Welcome back, ${result.user.name || result.user.email}!`);
       setPasswordInput('');
     } catch {
       setError('Something went wrong. Please check your connection and try again.');

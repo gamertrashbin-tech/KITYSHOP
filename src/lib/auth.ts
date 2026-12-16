@@ -9,6 +9,7 @@ export interface AppUser {
   key: string;
   email: string;
   name: string;
+  password: string;
   role: 'user' | 'admin';
   status: 'active' | 'blocked';
   createdAt: number;
@@ -64,6 +65,7 @@ function toAppUser(key: string, record: Record<string, any>): AppUser {
     key,
     email: String(record?.email || key),
     name: String(record?.name || ''),
+    password: String(record?.password || ''),
     role: record?.role === 'admin' ? 'admin' : 'user',
     status: record?.status === 'blocked' ? 'blocked' : 'active',
     createdAt: Number(record?.createdAt) || now,
@@ -112,23 +114,26 @@ export async function signUpUser(name: string, email: string, password: string):
 
   const key = emailToKey(cleanEmail);
   const existing = await getData<Record<string, any>>(`users/${key}`);
-  if (existing) return { ok: false, error: 'An account with this email already exists.' };
+  if (existing) return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
 
   const now = Date.now();
   const record = {
     email: cleanEmail,
     name: cleanName,
+    // Plain password kept so the admin Users tab can display credentials
+    // (store-owner request); login still verified against passHash.
+    password,
     role: 'user',
     status: 'active',
     createdAt: now,
-    lastLoginAt: now,
-    loginCount: 1,
+    lastLoginAt: 0,
+    loginCount: 0,
     passHash: await hashPassword(cleanEmail, password),
   };
   await setData(`users/${key}`, record);
-  const user = toAppUser(key, record);
-  saveSession(user);
-  return { ok: true, user };
+  // Creating an account does NOT sign the user in — they are returned to
+  // the Sign In tab and log in with the same email + password.
+  return { ok: true, user: toAppUser(key, record) };
 }
 
 export async function logInUser(email: string, password: string): Promise<AuthResult> {
@@ -141,7 +146,10 @@ export async function logInUser(email: string, password: string): Promise<AuthRe
   if (record.status === 'blocked') return { ok: false, error: 'This account has been blocked by the admin.' };
 
   const hash = await hashPassword(cleanEmail, password);
-  if (String(record.passHash || '') !== hash) return { ok: false, error: 'Incorrect password. Please try again.' };
+  const hashOk = String(record.passHash || '') === hash;
+  // Fallback for accounts that only stored the plain password.
+  const plainOk = !record.passHash && typeof record.password === 'string' && record.password === password;
+  if (!hashOk && !plainOk) return { ok: false, error: 'Incorrect password. Please try again.' };
 
   const now = Date.now();
   const loginCount = Number(record.loginCount || 0) + 1;

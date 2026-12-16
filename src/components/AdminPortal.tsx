@@ -1980,6 +1980,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <thead className="bg-black/30 text-slate-400 text-xs uppercase tracking-wider">
                     <tr>
                       <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">User</th>
+                      <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">Password</th>
                       <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">Status</th>
                       <th className="px-4 py-3.5 font-bold text-right whitespace-nowrap">Logins</th>
                       <th className="px-4 py-3.5 font-bold text-left whitespace-nowrap">Joined</th>
@@ -2005,6 +2006,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 <p className="text-xs text-slate-500 truncate">{user.email}</p>
                               </div>
                             </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <span className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 font-mono text-xs text-amber-300 select-all">
+                              {user.password || '—'}
+                            </span>
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
