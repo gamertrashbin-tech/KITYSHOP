@@ -243,6 +243,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     setFamStatusText('');
     setFamExpired(false);
     setIsProcessing(false);
+    setQrSentState('idle');
   };
   // Clean up any pending poll when the storefront unmounts.
   useEffect(() => () => stopFamPolling(), []);
@@ -263,17 +264,40 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
 
-  const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
-  const [qrSentState, setQrSentState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  // QR delivery status shown as a single line under the Download button.
+  // No separate "Save QR" card — pressing Download sends the image to the
+  // user's Telegram bot chat directly.
+  const [qrSentState, setQrSentState] = useState<'idle' | 'sending' | 'sent' | 'saved' | 'failed'>('idle');
 
   const handleDownloadQr = async () => {
     if (!famCheckout?.qrUrl) return;
+    const orderId = famCheckout.famOrderId;
     const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
-    const fileName = `UPI-QR-${famCheckout.famOrderId || 'payment'}.png`;
+    const fileName = `UPI-QR-${orderId || 'payment'}.png`;
 
+    // 1) Primary path: push the QR image into the user's Telegram chat.
+    //    The customer long-presses it there and picks "Save to Gallery".
+    if (orderId) {
+      setQrSentState('sending');
+      try {
+        const r = await fetch('/api/send-qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) {
+          setQrSentState('sent');
+          return;
+        }
+      } catch {
+        /* no network / no API — fall through to a local save */
+      }
+    }
+
+    // 2) Fallback (normal browser, or the bot could not be reached): save the
+    //    image on the device — share sheet first, then a direct download.
     try {
-      // 1) Native share sheet — no address bar, no URL, user picks
-      //    "Save to Gallery" directly.
       const res = await fetch(proxyUrl);
       if (res.ok) {
         const blob = await res.blob();
@@ -281,14 +305,13 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
         if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
           try {
             await navigator.share({ files: [file], title: 'UPI QR Code' });
+            setQrSentState('saved');
             return;
           } catch {
             /* user closed the sheet — continue below */
           }
         }
 
-        // 2) Regular browser: direct download via blob — no navigation,
-        //    so no URL is ever shown.
         if (!isTelegramMiniApp()) {
           const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -298,33 +321,15 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
           a.click();
           document.body.removeChild(a);
           setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+          setQrSentState('saved');
           return;
         }
       }
     } catch {
-      /* fall through to the QR modal */
+      /* both delivery paths failed */
     }
 
-    // 3) Telegram (or anything that failed above): show the fullscreen QR
-    //    and push the image into the user's bot chat so they can save it
-    //    natively — no browser opens, no URL appears.
-    setQrModalOpen(true);
-    if (isTelegramMiniApp() && famCheckout.famOrderId) {
-      setQrSentState('sending');
-      try {
-        const r = await fetch('/api/send-qr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId: famCheckout.famOrderId }),
-        });
-        const j = await r.json().catch(() => ({}));
-        setQrSentState(r.ok && j.ok ? 'sent' : 'failed');
-      } catch {
-        setQrSentState('failed');
-      }
-    } else {
-      setQrSentState('idle');
-    }
+    setQrSentState('failed');
   };
 
   // A disabled coupon section must never leave an earlier discount active.
@@ -1061,10 +1066,25 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadQr}
-                  className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2"
+                  disabled={qrSentState === 'sending'}
+                  className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <Download className="w-3.5 h-3.5" /> Download QR Code
+                  <Download className="w-3.5 h-3.5" />
+                  {qrSentState === 'sending' ? 'Sending to your Telegram chat…' : 'Download QR Code'}
                 </button>
+              )}
+
+              {/* One-line delivery status — replaces the old Save QR card */}
+              {qrSentState !== 'idle' && (
+                <p className={`text-[11px] font-bold text-center leading-relaxed ${
+                  qrSentState === 'sent' || qrSentState === 'saved' ? 'text-emerald-400' :
+                  qrSentState === 'failed' ? 'text-rose-400' : 'text-orange-400'
+                }`}>
+                  {qrSentState === 'sending' && 'Sending the QR code to your Telegram chat…'}
+                  {qrSentState === 'sent' && '✅ QR code sent to your Telegram chat — open the chat, long-press the image and choose “Save to Gallery”.'}
+                  {qrSentState === 'saved' && '✅ QR code saved to your device.'}
+                  {qrSentState === 'failed' && 'Could not send the QR code. Please try again or contact support.'}
+                </p>
               )}
               <button
                 onClick={closeFamCheckout}
@@ -1088,45 +1108,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               )}
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Do not close this screen until payment completes — the key is delivered automatically once verified.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Fullscreen QR save modal — no URL, no gateway name */}
-      {qrModalOpen && famCheckout?.qrUrl && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-2xl animate-fadeIn" onClick={() => setQrModalOpen(false)}>
-          <div className="bg-white/10 border border-white/20 rounded-3xl p-5 max-w-sm w-full text-center glass-deep" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-white mb-1">Save QR Code</h3>
-
-            {qrSentState === 'sending' && (
-              <p className="text-[11px] text-orange-400 font-bold mb-2">Sending QR to your Telegram chat...</p>
-            )}
-            {qrSentState === 'sent' && (
-              <p className="text-[11px] text-emerald-400 font-bold mb-2">
-                ✅ Sent to your Telegram chat! Open the chat → long-press the image → <b>Save to Gallery</b>
-              </p>
-            )}
-            {qrSentState === 'failed' && (
-              <p className="text-[11px] text-slate-400 mb-2">Chat delivery unavailable — use the options below.</p>
-            )}
-
-            <div className="p-3 rounded-2xl bg-white inline-block">
-              <img src={`/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI QR" className="w-56 h-56 object-contain select-none" draggable={false} />
-            </div>
-
-            <p className="text-[11px] text-slate-300 font-bold mt-3">
-              📸 Take a Screenshot — it saves to your Gallery automatically
-            </p>
-            <p className="text-[10px] text-slate-500 mt-1">
-              Scan it with GPay / PhonePe / Paytm to pay
-            </p>
-
-            <button
-              onClick={() => setQrModalOpen(false)}
-              className="mt-4 w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
-            >
-              Close
-            </button>
           </div>
         </div>
       )}
