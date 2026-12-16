@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Network } from '@capacitor/network';
@@ -70,14 +70,19 @@ export default function App() {
   const currentSectionRef = useRef(initialSection);
   const navigationHistoryRef = useRef<string[]>([]);
   const connectionCheckIdRef = useRef(0);
+  // Mirrors settings.authPageEnabled for the stable gateSection callback below.
+  const authPageEnabledRef = useRef(true);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('checking');
   const [isRetryingConnection, setIsRetryingConnection] = useState(false);
 
   // Signed-out visitors are sent to the Auth page instead of the Store —
   // the menu itself never lists any auth option. An active admin session
-  // also unlocks the Store (admin logs in without a user account).
+  // also unlocks the Store (admin logs in without a user account). When the
+  // admin disables the Auth page, the Store is public (guest checkout) and
+  // nobody is ever redirected to Auth.
   const gateSection = useCallback((section: string) => {
     if (ADMIN_ONLY_APP) return section;
+    if (!authPageEnabledRef.current) return section === 'auth' ? 'home' : section;
     if (USER_PANEL_SECTIONS.has(section) && !currentUserRef.current && !isAdminLoggedInRef.current) return 'auth';
     return section;
   }, []);
@@ -284,6 +289,7 @@ export default function App() {
     webMenuFaqEnabled: true,
     webMenuSupportEnabled: true,
     webMenuTelegramEnabled: true,
+    authPageEnabled: true,
     navbarStoreText: 'Store',
     navbarRulesText: 'Follow Rules',
     navbarTrackText: 'Track Order',
@@ -476,6 +482,10 @@ export default function App() {
   // A signed-in admin can ALWAYS open the control panel, even when the toggle
   // is off — otherwise turning it off would blank the page after login.
   const showAdminPanel = showAdminPanelSetting || isAdminLoggedIn;
+  // Auth page (Sign In / Create Account). OFF = the Store is public and
+  // checkout asks for an email; ON = login required, account email is used.
+  const authPageEnabled = settings.authPageEnabled !== false;
+  authPageEnabledRef.current = authPageEnabled;
   // Every website Menu entry has its own on/off switch in the Website Editor.
   const showStoreMenuItem = settings.webMenuStoreEnabled !== false;
   const showRulesMenuItem = settings.webMenuRulesEnabled !== false;
@@ -511,9 +521,10 @@ export default function App() {
     navigationHistoryRef.current = [];
     // The Store has no sign-out option, so logging out of the admin panel
     // returns to the Auth page unless a store account is still signed in.
+    // With the Auth page disabled, guests always land on the Store.
     const destination = ADMIN_ONLY_APP
       ? 'admin-login'
-      : (currentUserRef.current && showUserPanel ? 'home' : 'auth');
+      : ((currentUserRef.current && showUserPanel) || !authPageEnabledRef.current ? 'home' : 'auth');
     currentSectionRef.current = destination;
     setCurrentSection(destination);
   }, [showUserPanel]);
@@ -531,10 +542,12 @@ export default function App() {
   const handleUserLogout = useCallback(() => {
     clearSession();
     setCurrentUserSynced(null);
-    // Signing out returns to the Auth page (Store requires login).
+    // Signing out returns to the Auth page (Store requires login) — or to the
+    // Store itself when the admin has disabled the Auth page.
     navigationHistoryRef.current = [];
-    currentSectionRef.current = 'auth';
-    setCurrentSection('auth');
+    const destination = authPageEnabledRef.current ? 'auth' : 'home';
+    currentSectionRef.current = destination;
+    setCurrentSection(destination);
   }, [setCurrentUserSynced]);
 
   const handleAdminLoginFromAuth = useCallback(() => {
@@ -552,9 +565,21 @@ export default function App() {
     setCurrentUserSynced(null);
     setAdminLoggedInSynced(false);
     navigationHistoryRef.current = [];
-    currentSectionRef.current = 'auth';
-    setCurrentSection('auth');
+    const destination = authPageEnabledRef.current ? 'auth' : 'home';
+    currentSectionRef.current = destination;
+    setCurrentSection(destination);
   }, [setCurrentUserSynced, setAdminLoggedInSynced]);
+
+  // With the Auth page disabled, the website is a public store: any visit to
+  // the 'auth' section (fresh load without a session, stale tab) is sent to
+  // the Store before paint so guests never see the login screen.
+  useLayoutEffect(() => {
+    if (!isWebsiteSettingsReady || ADMIN_ONLY_APP) return;
+    if (authPageEnabled || currentSectionRef.current !== 'auth') return;
+    navigationHistoryRef.current = [];
+    currentSectionRef.current = 'home';
+    setCurrentSection('home');
+  }, [isWebsiteSettingsReady, authPageEnabled]);
 
   // Keep each platform on an available panel when an admin changes its
   // visibility settings in real time.
@@ -692,6 +717,7 @@ export default function App() {
             freeTrialEnabled={settings.freeTrialEnabled !== false}
             redeemTrialCodeEnabled={settings.redeemTrialCodeEnabled !== false}
             couponEnabled={settings.couponEnabled !== false}
+            authPageEnabled={authPageEnabled}
             userEmail={currentUser?.email ?? ''}
             isLoading={isLoading}
             onOrderSuccess={handleOrderSuccess}
@@ -734,8 +760,9 @@ export default function App() {
           />
         )}
 
-        {/* Auth page — user sign in / create account + admin credentials */}
-        {!ADMIN_ONLY_APP && currentSection === 'auth' && (
+        {/* Auth page — user sign in / create account + admin credentials.
+            Hidden entirely when the admin disables it in the Website Editor. */}
+        {!ADMIN_ONLY_APP && authPageEnabled && currentSection === 'auth' && (
           <AuthPage
             websiteLogoUrl={settings.websiteLogoUrl}
             websiteName={visibleBrandName}

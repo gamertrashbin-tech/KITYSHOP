@@ -165,6 +165,8 @@ export interface Settings {
   webMenuFaqEnabled?: boolean;
   webMenuSupportEnabled?: boolean;
   webMenuTelegramEnabled?: boolean;
+  /** Auth page (Sign In / Create Account). Disabled = guest checkout with an email field. */
+  authPageEnabled?: boolean;
   navbarStoreText?: string;
   navbarRulesText?: string;
   navbarTrackText?: string;

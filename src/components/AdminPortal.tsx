@@ -292,6 +292,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [redeemTrialCodeEnabled, setRedeemTrialCodeEnabled] = useState(settings.redeemTrialCodeEnabled !== false);
   const [websiteSection, setWebsiteSection] = useState<'design' | 'menu' | 'checkout' | 'free-trial' | 'maintenance'>('design');
   const [couponEnabled, setCouponEnabled] = useState(settings.couponEnabled !== false);
+  // Auth page ON/OFF — OFF makes the store public with an email checkout field.
+  const [authPageEnabled, setAuthPageEnabled] = useState(settings.authPageEnabled !== false);
   // Website menu items — every entry in the public Menu has its own ON/OFF.
   const [webMenuStoreEnabled, setWebMenuStoreEnabled] = useState(settings.webMenuStoreEnabled !== false);
   const [webMenuRulesEnabled, setWebMenuRulesEnabled] = useState(settings.webMenuRulesEnabled !== false);
@@ -381,6 +383,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setFreeTrialEnabled(settings.freeTrialEnabled !== false);
     setRedeemTrialCodeEnabled(settings.redeemTrialCodeEnabled !== false);
     setCouponEnabled(settings.couponEnabled !== false);
+    setAuthPageEnabled(settings.authPageEnabled !== false);
     setWebMenuStoreEnabled(settings.webMenuStoreEnabled !== false);
     setWebMenuRulesEnabled(settings.webMenuRulesEnabled !== false);
     setWebMenuTrackEnabled(settings.webMenuTrackEnabled !== false);
@@ -1002,6 +1005,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     freeTrialEnabled,
     redeemTrialCodeEnabled,
     couponEnabled,
+    authPageEnabled,
     showUserPanelOnWebsite,
     showAdminPanelOnWebsite,
     webMenuStoreEnabled,
@@ -1065,7 +1069,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     settingsReady, websiteLogoUrl, websiteName, freeTrialEnabled, redeemTrialCodeEnabled,
-    couponEnabled, showUserPanelOnWebsite, showAdminPanelOnWebsite,
+    couponEnabled, authPageEnabled, showUserPanelOnWebsite, showAdminPanelOnWebsite,
     webMenuStoreEnabled, webMenuRulesEnabled, webMenuTrackEnabled, webMenuFaqEnabled,
     webMenuSupportEnabled, webMenuTelegramEnabled,
     navbarStoreText, navbarRulesText, navbarTrackText, navbarFaqText, navbarSupportText,
@@ -2233,6 +2237,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </div>
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
+                <h4 className="text-sm font-bold text-white">Auth Page (Sign In / Create Account)</h4>
+                <p className="mt-1 text-xs text-slate-400">ON — visitors must sign in or create an account, and checkout automatically uses the account email (no email field). OFF — the store opens for everyone as guest checkout and checkout shows an email input. Admins always sign in from the Admin menu entry.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthPageEnabled(enabled => !enabled)}
+                className={`flex items-center justify-between w-full rounded-xl border px-3 py-3 text-left transition ${authPageEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}
+              >
+                <span className="text-xs font-bold">Auth Page</span>
+                <span className="text-[10px] font-black">{authPageEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+            <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
+              <div>
                 <h4 className="text-sm font-bold text-white">Website Menu Items</h4>
                 <p className="mt-1 text-xs text-slate-400">Switch each entry of the public website Menu on or off. Changes save automatically — no Save button needed.</p>
               </div>
@@ -2244,7 +2262,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <button type="button" onClick={() => setWebMenuSupportEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuSupportEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Support</span><span className="text-[10px] font-black">{webMenuSupportEnabled ? 'ON' : 'OFF'}</span></button>
                 <button type="button" onClick={() => setWebMenuTelegramEnabled(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${webMenuTelegramEnabled ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Telegram Support</span><span className="text-[10px] font-black">{webMenuTelegramEnabled ? 'ON' : 'OFF'}</span></button>
               </div>
-              <p className="text-[11px] text-slate-500">Logout stays visible always so signed-in users can always return to the Auth page.</p>
+              <p className="text-[11px] text-slate-500">Logout stays visible always so signed-in users can always end their session (returns to the Auth page when it is enabled, or to the Store when it is disabled).</p>
             </div>
           </div>
           <div className={websiteSection === 'design' ? 'bg-white/5 border border-white/10 rounded-3xl p-6 space-y-5' : 'hidden'}>

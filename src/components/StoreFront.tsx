@@ -55,6 +55,9 @@ interface StoreFrontProps {
   freeTrialEnabled?: boolean;
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
+  /** Auth page ON = login required, account email is auto-applied in checkout.
+   *  OFF = public store, checkout shows an email input field. */
+  authPageEnabled?: boolean;
   /** Signed-in account email — auto-applied as the license key email. */
   userEmail?: string;
   isLoading?: boolean;
@@ -191,6 +194,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   freeTrialEnabled = true,
   redeemTrialCodeEnabled = true,
   couponEnabled = true,
+  authPageEnabled = true,
   userEmail = '',
   isLoading = false,
   onOrderSuccess
@@ -200,10 +204,19 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const [couponCodeInput, setCouponCodeInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [couponMessage, setCouponMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
-  // No email field in checkout — the signed-in account's email is applied
-  // automatically for license key delivery.
+  // Auth ON — the signed-in account's email is applied automatically and no
+  // email field is shown. Auth OFF (guest checkout) — the customer types the
+  // email themselves, so the manual input is the source of truth.
   const [manualEmail, setManualEmail] = useState<string>('');
-  const customerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail.trim()) ? userEmail.trim() : manualEmail.trim();
+  const validAccountEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail.trim());
+  const customerEmail = authPageEnabled && validAccountEmail ? userEmail.trim() : manualEmail.trim();
+  // Guest checkout (Auth OFF) — prefill the box with a signed-in account
+  // email so returning users never retype it. Runs only when the auth mode or
+  // account email changes, so a user can still clear the field afterwards.
+  useEffect(() => {
+    if (!authPageEnabled && validAccountEmail && !manualEmail.trim()) setManualEmail(userEmail.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authPageEnabled, validAccountEmail, userEmail]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [checkoutNotice, setCheckoutNotice] = useState<{ title: string; message: string } | null>(null);
   const [isPreBooking, setIsPreBooking] = useState(false);
@@ -716,7 +729,12 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     if (!selectedProductId || !selectedDurationId || finalAmount <= 0) return;
 
     if (!isPreBooking && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
-      showCheckoutNotice('Account email missing', 'Your account has no valid email address. Please contact support.');
+      showCheckoutNotice(
+        authPageEnabled ? 'Account email missing' : 'Email required',
+        authPageEnabled
+          ? 'Your account has no valid email address. Please contact support.'
+          : 'Please enter your email address so we can deliver your license key.'
+      );
       return;
     }
 
@@ -961,10 +979,10 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 )}
               </div>}
 
-              {/* License key email comes from the signed-in account. The input
-                  only appears when there is no account email (e.g. an admin
-                  session that never created a user account). */}
-              {!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) && (
+              {/* License key email — Auth ON: taken from the account (the field
+                  only appears if that email is missing). Auth OFF: guest
+                  checkout always shows the email input. */}
+              {(!authPageEnabled || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) && (
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                     Email Address {isPreBooking ? '(Optional for Receipt)' : '(Required for License Key)'}
