@@ -126,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-2xl bg-black/55 border-b border-white/10 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.9)]">
+    <header className="sticky top-0 z-50 glass-navbar">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           
@@ -157,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Menu Button */}
             {hasMenuItems && <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl btn-glass text-white font-bold text-xs sm:text-sm shadow-md active:scale-95"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl btn-glass text-white font-bold text-xs sm:text-sm active:scale-95"
             >
               {isMenuOpen ? (
                 <>

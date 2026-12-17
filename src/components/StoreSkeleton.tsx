@@ -22,7 +22,7 @@ export const StoreSkeleton: React.FC = () => {
         </div>
 
         {/* Store Purchase Card Skeleton */}
-        <div className="bg-slate-900/80 backdrop-blur-2xl border border-slate-800/90 rounded-3xl p-5 sm:p-8 shadow-2xl shadow-slate-950/80 space-y-8">
+        <div className="glass-panel rounded-3xl p-5 sm:p-8 space-y-8">
           
           {/* STEP 1: Select Product Skeleton */}
           <div>

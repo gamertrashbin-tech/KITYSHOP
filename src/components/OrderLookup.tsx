@@ -115,7 +115,7 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
       {hasSearched && foundOrders && (
         <div className="space-y-4">
           {foundOrders.length === 0 ? (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 text-center text-slate-400">
+            <div className="glass-panel rounded-3xl p-8 text-center text-slate-400">
               <ShieldAlert className="w-10 h-10 text-rose-400 mx-auto mb-3" />
               <h3 className="text-base font-bold text-white mb-1">No Orders Found</h3>
               <p className="text-xs">Double check your Order Reference or Payment ID and try searching again.</p>
@@ -132,7 +132,7 @@ export const OrderLookup: React.FC<OrderLookupProps> = ({
               return (
                 <div
                   key={keyId}
-                  className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4"
+                  className="glass-panel rounded-2xl p-6 space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                     <div>

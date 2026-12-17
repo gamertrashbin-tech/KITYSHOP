@@ -37,7 +37,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         </p>
       </div>
 
-      <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div className="glass-panel rounded-3xl p-6 sm:p-8">
         {submitted ? (
           <div className="text-center py-8">
             <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">

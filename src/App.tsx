@@ -804,7 +804,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      {!ADMIN_ONLY_APP && showUserPanel && currentSection !== 'auth' && !isMaintenanceScreen && <footer className="border-t border-white/10 bg-black/40 backdrop-blur-xl py-8 text-center text-xs text-slate-500">
+      {!ADMIN_ONLY_APP && showUserPanel && currentSection !== 'auth' && !isMaintenanceScreen && <footer className="glass-footer py-8 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <img

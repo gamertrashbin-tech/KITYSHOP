@@ -828,7 +828,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
         </div>}
 
         {/* Store Purchase / Pre-Booking Card */}
-        <div id="prebooking" className="relative scroll-mt-24 glass border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl glass-glow">
+        <div id="prebooking" className="relative scroll-mt-24 glass-panel rounded-3xl p-6 sm:p-8 glass-glow">
           
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             
@@ -964,7 +964,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
             </div>
 
             {/* Right Summary Column */}
-            <div className="md:col-span-5 flex flex-col justify-between glass border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl glass-glow">
+            <div className="md:col-span-5 flex flex-col justify-between glass-panel rounded-3xl p-6 sm:p-8 glass-glow">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-white mb-4 pb-3 border-b border-white/10 flex items-center justify-between">
                   <span>{isPreBooking ? 'Pre-Booking Summary' : 'Order Summary'}</span>
@@ -1141,7 +1141,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               )}
               <button
                 onClick={closeFamCheckout}
-                className="w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 text-xs font-bold"
+                className="w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white text-xs font-bold"
               >
                 Cancel Payment
               </button>

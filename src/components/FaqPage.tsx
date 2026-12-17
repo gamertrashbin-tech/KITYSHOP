@@ -53,7 +53,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ storeName = 'Online Shop Shop'
           return (
             <div
               key={idx}
-              className="bg-slate-900/80 border border-slate-800/80 rounded-2xl overflow-hidden transition-all duration-200"
+              className="glass-panel rounded-2xl overflow-hidden transition-all duration-200"
             >
               <button
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
