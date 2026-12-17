@@ -504,61 +504,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
-  // If not logged in, render Admin Login Card
-  if (!isAdminLoggedIn) {
-    return (
-      <div className="min-h-[100dvh] w-full flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md glass-deep border border-white/10 rounded-3xl p-8 shadow-2xl shadow-black/80 glass-glow text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-400 mb-5">Online Shop</p>
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/15">
-            <ShieldCheck className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-extrabold text-white">Admin Authentication</h2>
-          <p className="text-xs text-slate-400 mt-1 mb-6">Enter your administrator credentials to access store controls.</p>
-
-          {loginError && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
-              {loginError}
-            </div>
-          )}
-
-          <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Username</label>
-              <input
-                type="text"
-                required
-                value={loginUser}
-                onChange={(e) => setLoginUser(e.target.value)}
-                placeholder="admin"
-                className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={loginPass}
-                onChange={(e) => setLoginPass(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/25 transition-all"
-            >
-              Access Dashboard
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
   // Dashboard Stats Calculations
   const totalOrdersCount = orders.length;
   const paidOrders = orders.filter(o => o.status === 'paid');
@@ -1082,6 +1027,64 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     footerBrandText, footerYearText, footerCopyrightText, footerStoreText, footerTrackText,
     footerFaqText, footerSupportText, productLogos
   ]);
+
+  // If not logged in, render the Admin Login Card. This branch MUST stay
+  // below every hook — the website auto-save useRef/useEffect live further
+  // up now — because an early return above them changes the hook count
+  // between renders and crashes React with a blank screen right after login.
+  if (!isAdminLoggedIn) {
+    return (
+      <div className="min-h-[100dvh] w-full flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md glass-deep border border-white/10 rounded-3xl p-8 shadow-2xl shadow-black/80 glass-glow text-center">
+          <p className="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-400 mb-5">Online Shop</p>
+          <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/15">
+            <ShieldCheck className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-extrabold text-white">Admin Authentication</h2>
+          <p className="text-xs text-slate-400 mt-1 mb-6">Enter your administrator credentials to access store controls.</p>
+
+          {loginError && (
+            <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Username</label>
+              <input
+                type="text"
+                required
+                value={loginUser}
+                onChange={(e) => setLoginUser(e.target.value)}
+                placeholder="admin"
+                className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Password</label>
+              <input
+                type="password"
+                required
+                value={loginPass}
+                onChange={(e) => setLoginPass(e.target.value)}
+                placeholder="••••••••"
+                className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/25 transition-all"
+            >
+              Access Dashboard
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6">
