@@ -3,7 +3,7 @@ import { Zap, ShoppingBag, ShieldCheck } from 'lucide-react';
 
 export const StoreSkeleton: React.FC = () => {
   return (
-    <div className="relative py-8 sm:py-12 overflow-x-clip animate-fade-in">
+    <div className="relative py-8 sm:py-12 overflow-hidden animate-fade-in">
       {/* Background Glow Orbs */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute top-2/3 right-10 w-96 h-96 bg-teal-500/5 rounded-full blur-[100px] pointer-events-none" />
@@ -72,13 +72,8 @@ export const StoreSkeleton: React.FC = () => {
             </div>
           </div>
 
-          {/* STEP 3: Customer Email & Coupon Skeleton */}
+          {/* STEP 3: Coupon Code Skeleton */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div>
-              <div className="h-3 w-28 rounded bg-slate-800 animate-pulse mb-2" />
-              <div className="h-11 rounded-xl bg-slate-950 border border-slate-800 animate-pulse" />
-            </div>
-
             <div>
               <div className="h-3 w-28 rounded bg-slate-800 animate-pulse mb-2" />
               <div className="h-11 rounded-xl bg-slate-950 border border-slate-800 animate-pulse" />

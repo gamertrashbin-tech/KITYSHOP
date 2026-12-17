@@ -464,3 +464,11 @@
     animation: none !important;
   }
 }
+
+/* App shell minimum height: 100vh first so old WebViews still get a value,
+   then 100dvh where supported so the mobile browser chrome never adds dead
+   space beneath the footer. Unlayered, so it wins over Tailwind utilities. */
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}

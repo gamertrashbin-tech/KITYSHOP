@@ -617,7 +617,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-clip w-full max-w-full relative">
+    <div className="app-shell min-h-screen flex flex-col text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-clip w-full max-w-full relative">
       <div className="ambient-bg" />
       
       {/* The public navigation is hidden in maintenance mode so users only see

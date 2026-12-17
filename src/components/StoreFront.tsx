@@ -775,7 +775,10 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   };
 
   return (
-    <div className="relative py-8 sm:py-12 overflow-x-clip">
+    // overflow-hidden clips BOTH axes: the glow orbs below are taller than
+    // their offsets, so with x-only clipping they bled past this root and
+    // stretched the document below the footer (visible empty gap).
+    <div className="relative py-8 sm:py-12 overflow-hidden">
       {/* Background Glow Orbs */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-500/8 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute top-2/3 right-0 w-[500px] h-[500px] bg-teal-500/6 rounded-full blur-[120px] pointer-events-none" />
