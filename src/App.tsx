@@ -104,6 +104,16 @@ export default function App() {
     setCurrentSection(destination);
   }, [gateSection]);
 
+  // Every section change starts the new screen at the top of the page —
+  // BEFORE paint, so there is no flash. Without this, the previous screen's
+  // scroll offset carries over and the new page renders mid-way with its
+  // content sitting underneath the sticky navbar (the "navbar overlap"
+  // seen while scrolling). StoreFront's #prebooking scrollIntoView runs
+  // 100-150ms later in a timeout, so it still lands afterwards.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentSection]);
+
   const checkConnection = useCallback(async (showCheckingState = false) => {
     const currentCheckId = ++connectionCheckIdRef.current;
 

@@ -176,7 +176,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Dropdown Menu Overlay */}
         {isMenuOpen && (
-          <div className="absolute top-full left-0 right-0 bg-black/95 border-b border-white/20 backdrop-blur-3xl shadow-2xl p-4 sm:p-6 transition-all animate-in fade-in slide-in-from-top-2 duration-200 glass-deep">
+          <div className="absolute top-full left-0 right-0 p-4 sm:p-6 transition-all animate-in fade-in slide-in-from-top-2 duration-200 glass-menu">
             <div className="max-w-xl mx-auto space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-3 pb-1">
                 Navigation Menu

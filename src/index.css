@@ -380,11 +380,13 @@
     0 0 70px -34px rgba(255, 149, 0, 0.45);
 }
 
-/* Sticky navigation bar — heavy blur, hairline, orange under-glow */
+/* Sticky navigation bar — heavy blur, hairline, orange under-glow.
+   Base darkness is deliberately high (0.82): scrolling content must NOT
+   read through the bar — that looked like content overlapping the navbar. */
 .glass-navbar {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02)),
-    rgba(0, 0, 0, 0.55);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+    rgba(0, 0, 0, 0.82);
   backdrop-filter: blur(34px) saturate(200%);
   -webkit-backdrop-filter: blur(34px) saturate(200%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -392,6 +394,22 @@
     inset 0 -1px 0 rgba(255, 149, 0, 0.16),
     0 1px 0 rgba(255, 255, 255, 0.06),
     0 20px 44px -26px rgba(0, 0, 0, 0.95);
+}
+
+/* Navbar dropdown panel — near-opaque frosted sheet. It sits inside the
+   .glass-navbar header, and an ancestor backdrop-filter turns the header
+   into a backdrop root, so this panel's own backdrop-blur has nothing to
+   blur; opacity alone must do the job or page text bleeds into the menu. */
+.glass-menu {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012)),
+    rgba(3, 3, 5, 0.965);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 56px -24px rgba(0, 0, 0, 0.95);
 }
 
 /* Site footer — frosted strip with a luminous top edge */
