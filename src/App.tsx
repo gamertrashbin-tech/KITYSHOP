@@ -719,7 +719,6 @@ export default function App() {
             freeTrialEnabled={settings.freeTrialEnabled !== false}
             redeemTrialCodeEnabled={settings.redeemTrialCodeEnabled !== false}
             couponEnabled={settings.couponEnabled !== false}
-            authPageEnabled={authPageEnabled}
             userEmail={currentUser?.email ?? ''}
             isLoading={isLoading}
             onOrderSuccess={handleOrderSuccess}

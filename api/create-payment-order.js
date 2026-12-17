@@ -29,10 +29,9 @@ export default async function handler(request, response) {
   if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed.' });
   try {
     const body = request.body || {};
-    const isPreBooking = body.orderType === 'prebooking';
     const rawEmail = String(body.customerEmail || '').trim();
-    // Pre-booking checkout historically allowed guest orders without email.
-    if (!isPreBooking && !isValidEmail(rawEmail)) return sendJson(response, 400, { error: 'Enter a valid email address to receive the license key.' });
+    // Checkout asks for no email — an order without a valid email is simply
+    // recorded as a guest order (the key is still issued normally).
     const customerEmail = isValidEmail(rawEmail) ? rawEmail.toLowerCase() : 'Guest Customer';
 
     const selection = await resolvePaidSelection(body);

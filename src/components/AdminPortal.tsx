@@ -2241,7 +2241,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
                 <h4 className="text-sm font-bold text-white">Auth Page (Sign In / Create Account)</h4>
-                <p className="mt-1 text-xs text-slate-400">ON — visitors must sign in or create an account, and checkout automatically uses the account email (no email field). OFF — the store opens for everyone as guest checkout and checkout shows an email input. Admins sign in from the Menu → Admin entry (shown whenever the Auth page is OFF).</p>
+                <p className="mt-1 text-xs text-slate-400">ON — visitors must sign in or create an account before using the store; a signed-in account's email is attached to its orders. OFF — the store opens for everyone as guest checkout (no login). Checkout never asks for an email either way — visitors just select a product and duration and pay. Admins sign in from the Menu → Admin entry (shown whenever the Auth page is OFF).</p>
               </div>
               <button
                 type="button"

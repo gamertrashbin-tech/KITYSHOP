@@ -55,10 +55,8 @@ interface StoreFrontProps {
   freeTrialEnabled?: boolean;
   redeemTrialCodeEnabled?: boolean;
   couponEnabled?: boolean;
-  /** Auth page ON = login required, account email is auto-applied in checkout.
-   *  OFF = public store, checkout shows an email input field. */
-  authPageEnabled?: boolean;
-  /** Signed-in account email — auto-applied as the license key email. */
+  /** Signed-in account email — attached to the order automatically when
+   *  present. Checkout itself never asks for an email. */
   userEmail?: string;
   isLoading?: boolean;
   onOrderSuccess: (order: Order) => void;
@@ -194,7 +192,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   freeTrialEnabled = true,
   redeemTrialCodeEnabled = true,
   couponEnabled = true,
-  authPageEnabled = true,
   userEmail = '',
   isLoading = false,
   onOrderSuccess
@@ -204,19 +201,11 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const [couponCodeInput, setCouponCodeInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [couponMessage, setCouponMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
-  // Auth ON — the signed-in account's email is applied automatically and no
-  // email field is shown. Auth OFF (guest checkout) — the customer types the
-  // email themselves, so the manual input is the source of truth.
-  const [manualEmail, setManualEmail] = useState<string>('');
+  // Checkout asks for no email at all: the signed-in account's email (if any)
+  // is attached to the order automatically, everyone else simply checks out
+  // as a guest and the server records the order as "Guest Customer".
   const validAccountEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail.trim());
-  const customerEmail = authPageEnabled && validAccountEmail ? userEmail.trim() : manualEmail.trim();
-  // Guest checkout (Auth OFF) — prefill the box with a signed-in account
-  // email so returning users never retype it. Runs only when the auth mode or
-  // account email changes, so a user can still clear the field afterwards.
-  useEffect(() => {
-    if (!authPageEnabled && validAccountEmail && !manualEmail.trim()) setManualEmail(userEmail.trim());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authPageEnabled, validAccountEmail, userEmail]);
+  const customerEmail = validAccountEmail ? userEmail.trim() : '';
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [checkoutNotice, setCheckoutNotice] = useState<{ title: string; message: string } | null>(null);
   const [isPreBooking, setIsPreBooking] = useState(false);
@@ -728,16 +717,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
   const handleInitiatePayment = async () => {
     if (!selectedProductId || !selectedDurationId || finalAmount <= 0) return;
 
-    if (!isPreBooking && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
-      showCheckoutNotice(
-        authPageEnabled ? 'Account email missing' : 'Email required',
-        authPageEnabled
-          ? 'Your account has no valid email address. Please contact support.'
-          : 'Please enter your email address so we can deliver your license key.'
-      );
-      return;
-    }
-
     if (isPreBooking && !preBookingOpen) {
       showCheckoutNotice('Pre-booking unavailable', 'Pre-booking is currently closed or sold out.');
       return;
@@ -978,24 +957,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                   </div>
                 )}
               </div>}
-
-              {/* License key email — Auth ON: taken from the account (the field
-                  only appears if that email is missing). Auth OFF: guest
-                  checkout always shows the email input. */}
-              {(!authPageEnabled || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) && (
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Email Address {isPreBooking ? '(Optional for Receipt)' : '(Required for License Key)'}
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="your.email@example.com"
-                    value={manualEmail}
-                    onChange={(e) => setManualEmail(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                  />
-                </div>
-              )}
 
             </div>
 
