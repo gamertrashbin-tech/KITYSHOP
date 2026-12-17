@@ -104,7 +104,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   );
   // Auth / account entries are never listed in the menu; the Store itself
   // opens the login gate whenever a signed-out visitor tries to enter.
-  const hasMenuItems = hasUserMenuItems;
+  // The Admin entry stays when the store items are hidden, and the Menu
+  // button also appears for Logout alone.
+  const hasMenuItems = hasUserMenuItems || showAdminMenu || Boolean(onLogout);
 
   useEffect(() => {
     if (!showRulesModal) return;
@@ -288,7 +290,29 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
               </>}
 
-              {/* Logout — ends the session and returns to the Auth page */}
+              {/* Admin — the route to the Control Panel (admin login screen
+                  when signed out, the panel itself when signed in). This is
+                  the only way in when the Auth page is disabled. */}
+              {showAdminMenu && (
+                <div className="pt-2 border-t border-white/10">
+                  <button
+                    onClick={() => handleNav(isAdmin ? 'admin' : 'admin-login')}
+                    className="w-full flex items-center justify-between p-3.5 rounded-2xl text-sm font-semibold bg-black/80 backdrop-blur-md hover:bg-black/90 text-emerald-300 hover:text-white border border-emerald-500/25 transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
+                        <LayoutDashboard className="w-4 h-4" />
+                      </div>
+                      <span>{navbarAdminText}</span>
+                    </div>
+                    <span className="text-xs text-slate-500">{navbarAdminDescription}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Logout — ends the session (Auth page when enabled, Store
+                  when the Auth page is disabled). Hidden for guests when the
+                  Auth page is off — only shown for Auth on or an admin login. */}
               {onLogout && (
                 <div className="pt-2 border-t border-white/10">
                   <button
@@ -304,7 +328,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
                       <span>Logout</span>
                     </div>
-                    <span className="text-xs text-slate-500">Sign out to Auth page</span>
+                    <span className="text-xs text-slate-500">End your session</span>
                   </button>
                 </div>
               )}

@@ -476,16 +476,18 @@ export default function App() {
 
   // The Android APK is admin-only: the store panel never renders there, so no
   // app-side panel toggles exist. Website visibility is controlled by the editor.
-  const showUserPanel = ADMIN_ONLY_APP ? false : settings.showUserPanelOnWebsite === true;
-  // Website Editor toggle — it only hides the Admin entry from the menu.
-  const showAdminPanelSetting = ADMIN_ONLY_APP ? true : settings.showAdminPanelOnWebsite !== false;
-  // A signed-in admin can ALWAYS open the control panel, even when the toggle
-  // is off — otherwise turning it off would blank the page after login.
-  const showAdminPanel = showAdminPanelSetting || isAdminLoggedIn;
   // Auth page (Sign In / Create Account). OFF = the Store is public and
   // checkout asks for an email; ON = login required, account email is used.
   const authPageEnabled = settings.authPageEnabled !== false;
   authPageEnabledRef.current = authPageEnabled;
+  const showUserPanel = ADMIN_ONLY_APP ? false : settings.showUserPanelOnWebsite === true;
+  // Website Editor toggle — it only hides the Admin entry from the menu.
+  // Exception: with the Auth page OFF the Admin menu entry is the ONLY route
+  // to the control panel, so it stays visible — you can never lock yourself out.
+  const showAdminPanelSetting = ADMIN_ONLY_APP ? true : (settings.showAdminPanelOnWebsite !== false || !authPageEnabled);
+  // A signed-in admin can ALWAYS open the control panel, even when the toggle
+  // is off — otherwise turning it off would blank the page after login.
+  const showAdminPanel = showAdminPanelSetting || isAdminLoggedIn;
   // Every website Menu entry has its own on/off switch in the Website Editor.
   const showStoreMenuItem = settings.webMenuStoreEnabled !== false;
   const showRulesMenuItem = settings.webMenuRulesEnabled !== false;
@@ -636,7 +638,7 @@ export default function App() {
         }}
         isAdmin={isAdminLoggedIn}
         onAdminLogout={returnFromAdmin}
-        onLogout={handleFullLogout}
+        onLogout={authPageEnabled || isAdminLoggedIn ? handleFullLogout : undefined}
         telegramUrl={settings.telegramUrl}
         telegramSupportUrl={settings.telegramUrl}
         websiteName={visibleBrandName}

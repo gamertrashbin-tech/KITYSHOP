@@ -2228,7 +2228,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
                 <h4 className="text-sm font-bold text-white">Website Panel Visibility</h4>
-                <p className="mt-1 text-xs text-slate-400">Control whether visitors see the Store and whether the Admin menu entry appears on the website. A signed-in admin can always open the Control Panel.</p>
+                <p className="mt-1 text-xs text-slate-400">Control whether visitors see the Store and whether the Admin menu entry appears on the website. A signed-in admin can always open the Control Panel. When the Auth page is OFF, the Admin entry stays visible automatically — it is the only way to sign in, so you can never lock yourself out.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button type="button" onClick={() => setShowUserPanelOnWebsite(enabled => !enabled)} className={`flex items-center justify-between rounded-xl border px-3 py-3 text-left transition ${showUserPanelOnWebsite ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}><span className="text-xs font-bold">Website: User Store</span><span className="text-[10px] font-black">{showUserPanelOnWebsite ? 'ON' : 'OFF'}</span></button>
@@ -2238,7 +2238,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className={websiteSection === 'menu' ? 'rounded-2xl border border-white/10 bg-white/10 p-4 space-y-3' : 'hidden'}>
               <div>
                 <h4 className="text-sm font-bold text-white">Auth Page (Sign In / Create Account)</h4>
-                <p className="mt-1 text-xs text-slate-400">ON — visitors must sign in or create an account, and checkout automatically uses the account email (no email field). OFF — the store opens for everyone as guest checkout and checkout shows an email input. Admins always sign in from the Admin menu entry.</p>
+                <p className="mt-1 text-xs text-slate-400">ON — visitors must sign in or create an account, and checkout automatically uses the account email (no email field). OFF — the store opens for everyone as guest checkout and checkout shows an email input. Admins sign in from the Menu → Admin entry (shown whenever the Auth page is OFF).</p>
               </div>
               <button
                 type="button"
