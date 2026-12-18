@@ -838,12 +838,16 @@ export default function App() {
             <span>&copy; {settings.footerYearText ?? '2026'} {settings.footerCopyrightText ?? 'All rights reserved.'}</span>
           </div>
 
-          <div className="flex items-center gap-4 text-slate-400">
-            <button onClick={returnToHome} className="hover:text-white transition-colors">{settings.footerStoreText ?? 'Store'}</button>
-            <button onClick={() => navigateTo('lookup')} className="hover:text-white transition-colors">{settings.footerTrackText ?? 'Track Order'}</button>
-            <button onClick={() => navigateTo('faq')} className="hover:text-white transition-colors">{settings.footerFaqText ?? 'FAQ'}</button>
-            <button onClick={() => navigateTo('contact')} className="hover:text-white transition-colors">{settings.footerSupportText ?? 'Support'}</button>
-          </div>
+          {/* Footer links follow the Website Editor's Menu & Panels switches —
+              a menu item turned OFF disappears from the footer too. */}
+          {(showStoreMenuItem || showTrackMenuItem || showFaqMenuItem || showSupportMenuItem) && (
+            <div className="flex items-center gap-4 text-slate-400">
+              {showStoreMenuItem && <button onClick={returnToHome} className="hover:text-white transition-colors">{settings.footerStoreText ?? 'Store'}</button>}
+              {showTrackMenuItem && <button onClick={() => navigateTo('lookup')} className="hover:text-white transition-colors">{settings.footerTrackText ?? 'Track Order'}</button>}
+              {showFaqMenuItem && <button onClick={() => navigateTo('faq')} className="hover:text-white transition-colors">{settings.footerFaqText ?? 'FAQ'}</button>}
+              {showSupportMenuItem && <button onClick={() => navigateTo('contact')} className="hover:text-white transition-colors">{settings.footerSupportText ?? 'Support'}</button>}
+            </div>
+          )}
         </div>
       </footer>}
 
