@@ -278,6 +278,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // 6. Settings State
   const [famApiKeyInput, setFamApiKeyInput] = useState(settings.famGatewayApiKey ?? '');
+  const [telegramBotTokenInput, setTelegramBotTokenInput] = useState(settings.telegramBotToken ?? '');
   const [adminUserSetting, setAdminUserSetting] = useState(settings.adminUsername ?? '');
   const [adminPassSetting, setAdminPassSetting] = useState(settings.adminPassword ?? '');
   // Internal APK URL kept for compatibility; manual URL editing is intentionally removed from the UI.
@@ -363,6 +364,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   useEffect(() => {
     if (settings) {
       setFamApiKeyInput(settings.famGatewayApiKey ?? '');
+      setTelegramBotTokenInput(settings.telegramBotToken ?? '');
       setAdminUserSetting(settings.adminUsername ?? '');
       setAdminPassSetting(settings.adminPassword ?? '');
       setApkNameSetting(settings.apkAppName ?? '');
@@ -918,6 +920,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     try {
       await Promise.all([
         setData('settings/famgateway', { apiKey: famApiKeyInput.trim() }),
+        // Merge (not set) so any sibling keys under settings/telegram survive.
+        // This token decides which bot delivers the QR image to the customer.
+        updateData('settings/telegram', { botToken: telegramBotTokenInput.trim() }),
         setData('settings/admin', {
           username: adminUserSetting.trim() || 'admin',
           password: adminPassSetting.trim() || 'password123'
@@ -2473,6 +2478,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3"
               />
               <p className="mt-1 text-[11px] text-slate-500">Key source: famgateway.in → Dashboard → API Keys. This key never appears anywhere in the customer-facing store.</p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Telegram Bot Token (QR Code Delivery)</label>
+              <input
+                type="password"
+                value={telegramBotTokenInput}
+                onChange={(e) => setTelegramBotTokenInput(e.target.value)}
+                placeholder="123456789:AA..."
+                className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">The Download QR button sends the UPI QR image into the customer's Telegram chat through THIS bot — paste the token from @BotFather → My Bots → API Token. Customers must press Start on the bot once first. Leave empty to use the server fallback token.</p>
             </div>
           </div>
 

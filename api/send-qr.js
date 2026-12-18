@@ -4,8 +4,11 @@
 // No browser opens, so no URL or gateway name is ever displayed.
 //
 // Bot token sources (first found wins):
-//   1) process.env.TELEGRAM_BOT_TOKEN
-//   2) Firebase settings/telegram/botToken
+//   1) Firebase settings/telegram/botToken — the Admin panel field
+//      (Settings → Telegram Bot Token). This is what decides WHICH bot
+//      delivers the QR image to the customer's chat.
+//   2) process.env.TELEGRAM_BOT_TOKEN — server fallback when the admin
+//      has not saved a token in the panel.
 //
 // Request body: { orderId: string }
 
@@ -16,8 +19,8 @@ function sanitizeKey(value) {
 }
 
 async function getBotToken() {
-  const fromEnv = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  if (fromEnv) return fromEnv;
+  // 1) Admin panel first — the panel must always be able to override the
+  //    deployed environment value, otherwise the field would do nothing.
   try {
     const settings = await dbGet('settings/telegram');
     const fromDb = settings && typeof settings.botToken === 'string' ? settings.botToken.trim() : '';
@@ -25,7 +28,8 @@ async function getBotToken() {
   } catch {
     /* no firebase settings */
   }
-  return '';
+  // 2) Server environment fallback.
+  return String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
 }
 
 export default async function handler(request, response) {

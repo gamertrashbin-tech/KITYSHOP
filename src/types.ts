@@ -140,6 +140,8 @@ export interface PaymentRecord {
 export interface Settings {
   /** Zero-fee UPI gateway API key (provider kept out of the storefront UI). */
   famGatewayApiKey?: string;
+  /** Telegram bot token that delivers the UPI QR image (set in Admin → Settings). */
+  telegramBotToken?: string;
   adminUsername: string;
   adminPassword: string;
   apkUrl: string;

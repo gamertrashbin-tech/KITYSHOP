@@ -279,6 +279,7 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [settings, setSettings] = useState<Settings>({
     famGatewayApiKey: '',
+    telegramBotToken: '',
     adminUsername: 'admin',
     adminPassword: 'password123',
     apkUrl: '',
@@ -433,6 +434,15 @@ export default function App() {
       }));
     });
 
+    // Telegram bot token used by /api/send-qr — edited in the Admin panel so
+    // the admin chooses which bot delivers the QR image to the customer.
+    const unsubTelegramSettings = subscribeToPath<{ botToken?: string }>('settings/telegram', (tg) => {
+      setSettings(prev => ({
+        ...prev,
+        telegramBotToken: tg?.botToken ?? prev.telegramBotToken ?? ''
+      }));
+    });
+
     const unsubAdminSettings = subscribeToPath<{ username?: string; password?: string }>('settings/admin', (adm) => {
       setSettings(prev => ({
         ...prev,
@@ -471,6 +481,7 @@ export default function App() {
       unsubPreBookings();
       unsubOrders();
       unsubFamGatewaySettings();
+      unsubTelegramSettings();
       unsubAdminSettings();
       unsubApkSettings();
       unsubWebsiteSettings();
