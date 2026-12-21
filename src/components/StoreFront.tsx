@@ -907,28 +907,14 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                 </div>
               )}
 
-              {/* Coupon Code — appears as soon as the selected product/duration
-                  has at least one coupon that can discount it. */}
+              {/* Coupon Code — the section activates as soon as the selected
+                  product/duration has at least one coupon that can discount it,
+                  but codes and discounts are NEVER listed: the customer types
+                  the code manually and presses Apply. */}
               {showCouponSection && <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                   {isPreBooking ? 3 : 3}. Coupon Code (Optional)
                 </label>
-                {!appliedCoupon && applicableCoupons.length > 0 && (
-                  <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">Available for this selection:</span>
-                    {applicableCoupons.map(c => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => { setCouponCodeInput(c.code); handleApplyCoupon(c.code); }}
-                        className="px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-black font-mono hover:bg-emerald-500/20 transition"
-                        title={`Apply ${c.code}`}
-                      >
-                        {c.code} · {c.type === 'percentage' ? `${c.value}% OFF` : `₹${c.value} OFF`}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <input
@@ -999,7 +985,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
 
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-emerald-400 font-medium pt-1 border-t border-white/10">
-                      <span>Discount ({appliedCoupon?.code})</span>
+                      <span>Discount</span>
                       <span className="font-mono">-₹{discountAmount}</span>
                     </div>
                   )}

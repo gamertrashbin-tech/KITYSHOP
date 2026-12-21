@@ -1903,7 +1903,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Duration</th>
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Pay Amount</th>
                   <th className="px-4 py-3.5 font-bold whitespace-nowrap">Assigned Key</th>
-                  <th className="px-4 py-3.5 font-bold whitespace-nowrap">Date</th>
+                  <th className="px-4 py-3.5 font-bold whitespace-nowrap">Purchased At</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10/60 text-slate-300">
@@ -1922,7 +1922,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       <td className="px-4 py-3.5 font-mono text-emerald-400 whitespace-nowrap">₹{ord.finalAmount}</td>
                       <td className="px-4 py-3.5 font-mono text-xs text-slate-400 select-all whitespace-nowrap">{(ord.licenseKeys?.filter(Boolean).length ? ord.licenseKeys.join(' • ') : ord.licenseKey)}</td>
                       <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">
-                        {ord.createdAt ? new Date(ord.createdAt).toLocaleDateString() : 'N/A'}
+                        {ord.createdAt ? new Date(ord.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'N/A'}
                       </td>
                     </tr>
                   ))}
