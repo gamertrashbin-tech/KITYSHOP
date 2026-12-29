@@ -2489,7 +2489,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 placeholder="123456789:AA..."
                 className="w-full bg-white/5 border border-white/10 text-white font-mono text-xs rounded-xl p-3"
               />
-              <p className="mt-1 text-[11px] text-slate-500">The Download QR button sends the UPI QR image into the customer's Telegram chat through THIS bot — paste the token from @BotFather → My Bots → API Token. Customers must press Start on the bot once first. Leave empty to use the server fallback token.</p>
+              <p className="mt-1 text-[11px] text-slate-500">Optional: this bot can push a UPI QR image into the customer's Telegram chat — paste the token from @BotFather → My Bots → API Token. Customers must press Start on the bot once first. Leave empty to use the server fallback token.</p>
             </div>
           </div>
 

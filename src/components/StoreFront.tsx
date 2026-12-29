@@ -19,15 +19,20 @@ import {
   Info,
   Eye,
   EyeOff,
-  Download,
   Smartphone,
   X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
 import { Product, Duration, Price, LicenseKey, TrialKey, Coupon, Order, PreBooking } from '../types';
 import { recordTrialActivation } from '../lib/firebase';
 import { StoreSkeleton } from './StoreSkeleton';
+
+// The APK runs from https://localhost where no serverless functions exist, so
+// every /api/ call must target the live site. Browsers stay same-origin ('').
+// CORS is already enabled on all endpoints for the app's WebView origin.
+const API_BASE = Capacitor.isNativePlatform() ? 'https://peakespshop.vercel.app' : '';
 
 interface StoreFrontProps {
   products: Product[];
@@ -243,7 +248,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     setFamStatusText('');
     setFamExpired(false);
     setIsProcessing(false);
-    setQrSentState('idle');
+    setUpiOpenHint('');
   };
   // Clean up any pending poll when the storefront unmounts.
   useEffect(() => () => stopFamPolling(), []);
@@ -264,72 +269,53 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
 
-  // QR delivery status shown as a single line under the Download button.
-  // No separate "Save QR" card — pressing Download sends the image to the
-  // user's Telegram bot chat directly.
-  const [qrSentState, setQrSentState] = useState<'idle' | 'sending' | 'sent' | 'saved' | 'failed'>('idle');
+  // Fallback hint under the Open UPI App button (no UPI app / desktop).
+  const [upiOpenHint, setUpiOpenHint] = useState<string>('');
 
-  const handleDownloadQr = async () => {
-    if (!famCheckout?.qrUrl) return;
-    const orderId = famCheckout.famOrderId;
-    const proxyUrl = `${window.location.origin}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`;
-    const fileName = `UPI-QR-${orderId || 'payment'}.png`;
+  // Hand the upi:// pay request to Android: the system opens the UPI app
+  // chooser (GPay / PhonePe / Paytm / BHIM ...) and the customer picks the
+  // app they want to pay with. Telegram Mini Apps block upi:// navigation,
+  // so there we open the HTTPS launcher page which redirects in the external
+  // browser. Desktop browsers have no UPI app — they are pointed at the QR.
+  const handleOpenUpiApp = () => {
+    const intent = String(famCheckout?.upiIntent || '').trim();
+    setUpiOpenHint('');
 
-    // 1) Primary path: push the QR image into the user's Telegram chat.
-    //    The customer long-presses it there and picks "Save to Gallery".
-    if (orderId) {
-      setQrSentState('sending');
+    if (!intent.toLowerCase().startsWith('upi://')) {
+      setUpiOpenHint('Payment app link unavailable — please scan the QR code above.');
+      return;
+    }
+
+    if (isTelegramMiniApp()) {
+      const orderId = famCheckout?.famOrderId;
+      const launcher = orderId
+        ? `${window.location.origin}/api/open-upi?orderId=${encodeURIComponent(orderId)}`
+        : intent;
       try {
-        const r = await fetch('/api/send-qr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId }),
-        });
-        const j = await r.json().catch(() => ({}));
-        if (r.ok && j.ok) {
-          setQrSentState('sent');
-          return;
-        }
+        getTelegramWebApp()?.openLink?.(launcher);
       } catch {
-        /* no network / no API — fall through to a local save */
+        window.open(launcher, '_blank');
       }
+      return;
     }
 
-    // 2) Fallback (normal browser, or the bot could not be reached): save the
-    //    image on the device — share sheet first, then a direct download.
-    try {
-      const res = await fetch(proxyUrl);
-      if (res.ok) {
-        const blob = await res.blob();
-        const file = new File([blob], fileName, { type: blob.type || 'image/png' });
-        if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: 'UPI QR Code' });
-            setQrSentState('saved');
-            return;
-          } catch {
-            /* user closed the sheet — continue below */
-          }
-        }
-
-        if (!isTelegramMiniApp()) {
-          const blobUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = blobUrl;
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-          setQrSentState('saved');
-          return;
-        }
-      }
-    } catch {
-      /* both delivery paths failed */
+    const isNative = Capacitor.isNativePlatform();
+    const isAndroid = /android/i.test(navigator.userAgent);
+    if (!isNative && !isAndroid) {
+      setUpiOpenHint('UPI apps run on phones — scan the QR code above, or open this store on your phone.');
+      return;
     }
 
-    setQrSentState('failed');
+    // Anchor click: the Capacitor WebView routes it through
+    // Bridge.launchIntent (ACTION_VIEW → system UPI app chooser). Browsers
+    // open a background tab so the store page survives a missing handler.
+    const anchor = document.createElement('a');
+    anchor.href = intent;
+    anchor.rel = 'noopener';
+    if (!isNative) anchor.target = '_blank';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
   };
 
   // A disabled coupon section must never leave an earlier discount active.
@@ -729,8 +715,9 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     }
 
     setIsProcessing(true);
+    setUpiOpenHint('');
     try {
-      const startResponse = await fetch('/api/create-payment-order', {
+      const startResponse = await fetch(`${API_BASE}/api/create-payment-order`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: selectedProductId,
@@ -759,7 +746,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
         upiIntent: checkout.upiIntent || '',
         upiId: checkout.upiId || ''
       });
-      pollFamOrder('', checkout.famOrderId);
+      pollFamOrder(API_BASE, checkout.famOrderId);
       // UPI orders expire in ~10 minutes; stop polling at expiry.
       if (famExpiryRef.current !== null) window.clearTimeout(famExpiryRef.current);
       famExpiryRef.current = window.setTimeout(() => {
@@ -1073,7 +1060,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
               {famCheckout.qrUrl ? (
                 <>
                   <div className="p-3 rounded-2xl bg-white border border-white/20 shadow-2xl shadow-orange-500/10">
-                    <img src={`/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI Payment QR" className="w-40 h-40 object-contain" />
+                    <img src={`${API_BASE}/api/qr-image?url=${encodeURIComponent(famCheckout.qrUrl)}`} alt="UPI Payment QR" className="w-40 h-40 object-contain" />
                   </div>
                   <div className="flex items-center gap-2 text-orange-400 text-xs font-bold">
                     <Smartphone className="w-3.5 h-3.5" />
@@ -1092,39 +1079,27 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
             </div>
 
             <div className="flex flex-col gap-2">
-              {famCheckout.qrUrl && (
-                <button
-                  type="button"
-                  onClick={handleDownloadQr}
-                  disabled={qrSentState === 'sending'}
-                  className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 disabled:opacity-60"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  {qrSentState === 'sending' ? 'Sending to your Telegram chat…' : 'Download QR Code'}
-                </button>
-              )}
+              {/* Opens the UPI intent — Android shows its app chooser so the
+                  customer picks GPay / PhonePe / Paytm / BHIM and pays. */}
+              <button
+                type="button"
+                onClick={handleOpenUpiApp}
+                className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                Open UPI App
+              </button>
 
-              {/* One-line delivery status — replaces the old Save QR card.
-                  Emoji ticks are replaced with lucide SVG icons. */}
-              {qrSentState !== 'idle' && (
-                <p className={`text-[11px] font-bold text-center leading-relaxed flex items-center justify-center gap-1.5 ${
-                  qrSentState === 'sent' || qrSentState === 'saved' ? 'text-emerald-400' :
-                  qrSentState === 'failed' ? 'text-rose-400' : 'text-orange-400'
-                }`}>
-                  {(qrSentState === 'sent' || qrSentState === 'saved') && (
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  {qrSentState === 'failed' && (
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {qrSentState === 'sending' && 'Sending the QR code to your Telegram chat…'}
-                    {qrSentState === 'sent' && 'QR code sent to your Telegram chat — open the chat, long-press the image and choose “Save to Gallery”.'}
-                    {qrSentState === 'saved' && 'QR code saved to your device.'}
-                    {qrSentState === 'failed' && 'Could not send the QR code. Please try again or contact support.'}
-                  </span>
+              {upiOpenHint && (
+                <p className="text-[11px] font-bold text-center leading-relaxed text-orange-400 flex items-center justify-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{upiOpenHint}</span>
                 </p>
               )}
+
+              <p className="text-[10px] text-slate-500 text-center leading-relaxed">
+                UPI app not opening? Scan the QR code above with GPay / PhonePe / Paytm.
+              </p>
               <button
                 onClick={closeFamCheckout}
                 className="w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white text-xs font-bold"
