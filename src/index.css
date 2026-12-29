@@ -382,8 +382,13 @@
 
 /* Sticky navigation bar — heavy blur, hairline, orange under-glow.
    Base darkness is deliberately high (0.82): scrolling content must NOT
-   read through the bar — that looked like content overlapping the navbar. */
+   read through the bar — that looked like content overlapping the navbar.
+   padding-top carries the status-bar inset (edge-to-edge Android / notch):
+   the glass then covers the area behind the clock and the bar content is
+   always clear of it — even when the bar sticks at viewport top on scroll.
+   env() is 0 on desktop, so nothing changes there. */
 .glass-navbar {
+  padding-top: env(safe-area-inset-top, 0px);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
     rgba(0, 0, 0, 0.82);
@@ -741,9 +746,11 @@
   min-height: 100vh;
   min-height: 100dvh;
   /* Edge-to-edge Android (targetSdk 35+) and notched iPhones draw content
-     behind the system bars — pad the shell with the insets so the panel
-     never hides under the status/navigation bar. env() is 0 on desktop. */
-  padding-top: env(safe-area-inset-top, 0px);
+     behind the system bars — pad the SIDES and BOTTOM with the insets so the
+     panel never hides under the gesture bar. Top is handled by .glass-navbar
+     itself: shell-level top padding would be left behind when the navbar
+     sticks, letting page content slide under the status bar on scroll.
+     env() is 0 on desktop. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
@@ -805,7 +812,11 @@ img {
   to { opacity: 1; }
 }
 .section-enter {
-  animation: sectionIn 0.26s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  /* backwards, NOT both: a finished fill:both opacity animation keeps
+     <main> as a stacking context in Chromium, trapping every fixed modal
+     inside it BELOW the sticky navbar (z-50) regardless of the modal's own
+     z-index. backwards releases the context the moment the fade ends. */
+  animation: sectionIn 0.26s cubic-bezier(0.25, 0.1, 0.25, 1) backwards;
 }
 
 @keyframes appBoot {

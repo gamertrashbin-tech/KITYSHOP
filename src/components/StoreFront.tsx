@@ -977,16 +977,20 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
 
       </div>
 
-      {/* UPI QR Checkout Modal (scan & pay, live verification) */}
+      {/* UPI QR Checkout Modal (scan & pay, live verification).
+          Overlay scrolls and the card is capped at the viewport height so the
+          whole card (QR + How to Pay + Cancel) stays reachable on short
+          screens — previously the card overflowed past the top of the screen
+          with no way to scroll to it. */}
       {famCheckout && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn overflow-y-auto overscroll-contain"
           style={{
             paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.75rem))',
             paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))',
           }}
         >
-          <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative text-center glass-deep glass-glow">
+          <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full max-h-full overflow-y-auto overscroll-contain shadow-2xl relative text-center glass-deep glass-glow">
             <button
               onClick={closeFamCheckout}
               className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all"
@@ -1069,16 +1073,17 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
         </div>
       )}
 
-      {/* Free Trial Modal Popup */}
+      {/* Free Trial Modal Popup — same viewport-capped, scrollable treatment
+          as the payment modal so it never overflows off-screen. */}
       {freeTrialCardVisible && showTrialModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn overflow-y-auto overscroll-contain"
           style={{
             paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.75rem))',
             paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))',
           }}
         >
-          <div className={`w-full max-w-lg bg-white/5 border border-white/10 rounded-3xl shadow-2xl relative overflow-hidden glass-deep glass-glow ${claimedTrialResult ? 'flex flex-col h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))]' : 'p-6 sm:p-8'}`}>
+          <div className={`w-full max-w-lg max-h-full overflow-y-auto overscroll-contain bg-white/5 border border-white/10 rounded-3xl shadow-2xl relative glass-deep glass-glow ${claimedTrialResult ? 'flex flex-col h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))]' : 'p-6 sm:p-8'}`}>
             
             <button
               onClick={() => setShowTrialModal(false)}

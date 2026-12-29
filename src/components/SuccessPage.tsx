@@ -143,8 +143,10 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
     // z-[100] keeps the card decisively ABOVE the sticky navbar (z-50) so
     // the card's top never merges with or hides behind it. Safe-area padding
     // keeps the header clear of the edge-to-edge status bar inside the APK.
+    // The overlay scrolls and the card is capped at the available height so
+    // the full card stays reachable even when insets shrink the viewport.
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn overflow-y-auto overscroll-contain"
       style={{
         paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.75rem))',
         paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))',
@@ -154,7 +156,7 @@ export const SuccessPage: React.FC<SuccessPageProps> = ({
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', damping: 20, stiffness: 260 }}
-        className="flex flex-col w-full h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))] bg-slate-900/90 backdrop-blur-2xl border border-emerald-500/30 rounded-3xl shadow-2xl shadow-emerald-950/40 text-center relative overflow-hidden"
+        className="flex flex-col w-full h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))] max-h-full bg-slate-900/90 backdrop-blur-2xl border border-emerald-500/30 rounded-3xl shadow-2xl shadow-emerald-950/40 text-center relative overflow-hidden"
       >
         
         {/* Glow Header Accent */}
