@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Online Shop</string>
+    <string name="title_activity_main">Online Shop</string>
+    <string name="package_name">com.peakesp.admin</string>
+    <string name="custom_url_scheme">com.peakesp.admin</string>
+</resources>

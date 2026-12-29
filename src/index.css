@@ -740,4 +740,82 @@
 .app-shell {
   min-height: 100vh;
   min-height: 100dvh;
+  /* Edge-to-edge Android (targetSdk 35+) and notched iPhones draw content
+     behind the system bars — pad the shell with the insets so the panel
+     never hides under the status/navigation bar. env() is 0 on desktop. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  /* One-time premium boot fade on first paint. */
+  animation: appBoot 0.45s ease both;
+}
+
+/* ============================================================================
+   PREMIUM DEVICE POLISH — native, Apple-grade feel on phones and in the APK
+   ========================================================================== */
+
+/* No gray/blue tap flash on Android — taps feel instant and clean. */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  /* Disables the double-tap-zoom delay without blocking pinch zoom. */
+  touch-action: manipulation;
+  /* No pull-to-refresh and no white overscroll bounce inside the WebView. */
+  overscroll-behavior: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+/* Long-press never drags a ghost copy of an image. */
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* Slim dark scrollbars with an orange hover accent. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 149, 0, 0.45);
+}
+
+/* Section navigation: short opacity-only crossfade. Opacity deliberately
+   (never transform) so fixed overlays like the success modal keep their
+   viewport positioning while the animation plays. */
+@keyframes sectionIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.section-enter {
+  animation: sectionIn 0.26s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@keyframes appBoot {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-enter,
+  .app-shell {
+    animation: none !important;
+  }
 }

@@ -643,7 +643,10 @@ export default function App() {
       
       {/* The public navigation is hidden in maintenance mode so users only see
           the maintenance card; the admin route remains available as usual. */}
-      {/* No navbar on the Auth page — it is a full-screen sign-in experience. */}
+      {/* No navbar on the Auth page — it is a full-screen sign-in experience.
+          The native APK renders no public navbar at all (it is the admin
+          control panel), so its menu never lists an "Admin" entry — the
+          website menu keeps that entry. */}
       {!ADMIN_ONLY_APP && currentSection !== 'auth' && !isMaintenanceScreen && <Navbar
         currentSection={currentSection}
         onNavigate={(sec) => {
@@ -685,7 +688,7 @@ export default function App() {
         rulesSubtitle={settings.rulesSubtitle}
         rulesDoneText={settings.rulesDoneText}
         showUserMenu={showUserPanel}
-        showAdminMenu={showAdminPanel}
+        showAdminMenu={!ADMIN_ONLY_APP && showAdminPanel}
         showStoreItem={showStoreMenuItem}
         showRulesItem={showRulesMenuItem}
         showTrackItem={showTrackMenuItem}
@@ -694,8 +697,9 @@ export default function App() {
         showTelegramItem={showTelegramMenuItem}
       />}
 
-      {/* Main Dynamic View Content */}
-      <main className="flex-1">
+      {/* Main Dynamic View Content — keyed by section so each navigation
+          plays the premium crossfade (section-enter in index.css). */}
+      <main key={currentSection} className="flex-1 section-enter">
         {isMaintenanceScreen ? (
           <div className="min-h-screen flex items-center justify-center px-4 py-16">
             <div className="max-w-xl w-full text-center bg-slate-900/80 border border-slate-800 rounded-3xl p-8 sm:p-12 shadow-2xl">
