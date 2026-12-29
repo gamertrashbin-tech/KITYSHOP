@@ -16,7 +16,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ storeName = 'Online Shop Shop'
     },
     {
       q: `What payment methods are supported on ${storeName}?`,
-      a: 'We accept instant UPI payments (Google Pay, PhonePe, Paytm, BHIM and all other UPI apps). Just scan the QR code or tap to open your UPI app — your key is delivered the moment the payment is verified.',
+      a: 'We accept instant UPI payments (Google Pay, PhonePe, Paytm, BHIM and all other UPI apps). Just take a screenshot of the payment QR, open your UPI app and scan it from your gallery — your key is delivered the moment the payment is verified.',
       icon: CreditCard
     },
     {

@@ -248,75 +248,16 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     setFamStatusText('');
     setFamExpired(false);
     setIsProcessing(false);
-    setUpiOpenHint('');
   };
   // Clean up any pending poll when the storefront unmounts.
   useEffect(() => () => stopFamPolling(), []);
 
-  // Telegram Mini App WebViews block custom upi:// navigations ("Oops, failed to load").
-  // Open our own HTTPS UPI launcher in the external browser via Telegram.WebApp.openLink.
+  // Optional Telegram WebApp handle — marks the mini app ready and reads the
+  // customer's Telegram id for the order payload.
   const getTelegramWebApp = () => (window as any)?.Telegram?.WebApp;
-  const isTelegramMiniApp = () => {
-    const tg = getTelegramWebApp();
-    if (!tg || typeof tg.openLink !== 'function') return false;
-    return Boolean(
-      (tg.platform && tg.platform !== 'unknown') ||
-      tg.initData ||
-      'TelegramWebviewProxy' in window
-    );
-  };
   useEffect(() => {
     try { getTelegramWebApp()?.ready?.(); } catch { /* Optional Telegram SDK */ }
   }, []);
-
-  // Fallback hint under the Open UPI App button (no UPI app / desktop).
-  const [upiOpenHint, setUpiOpenHint] = useState<string>('');
-
-  // Hand the upi:// pay request to Android: the system opens the UPI app
-  // chooser (GPay / PhonePe / Paytm / BHIM ...) and the customer picks the
-  // app they want to pay with. Telegram Mini Apps block upi:// navigation,
-  // so there we open the HTTPS launcher page which redirects in the external
-  // browser. Desktop browsers have no UPI app — they are pointed at the QR.
-  const handleOpenUpiApp = () => {
-    const intent = String(famCheckout?.upiIntent || '').trim();
-    setUpiOpenHint('');
-
-    if (!intent.toLowerCase().startsWith('upi://')) {
-      setUpiOpenHint('Payment app link unavailable — please scan the QR code above.');
-      return;
-    }
-
-    if (isTelegramMiniApp()) {
-      const orderId = famCheckout?.famOrderId;
-      const launcher = orderId
-        ? `${window.location.origin}/api/open-upi?orderId=${encodeURIComponent(orderId)}`
-        : intent;
-      try {
-        getTelegramWebApp()?.openLink?.(launcher);
-      } catch {
-        window.open(launcher, '_blank');
-      }
-      return;
-    }
-
-    const isNative = Capacitor.isNativePlatform();
-    const isAndroid = /android/i.test(navigator.userAgent);
-    if (!isNative && !isAndroid) {
-      setUpiOpenHint('UPI apps run on phones — scan the QR code above, or open this store on your phone.');
-      return;
-    }
-
-    // Anchor click: the Capacitor WebView routes it through
-    // Bridge.launchIntent (ACTION_VIEW → system UPI app chooser). Browsers
-    // open a background tab so the store page survives a missing handler.
-    const anchor = document.createElement('a');
-    anchor.href = intent;
-    anchor.rel = 'noopener';
-    if (!isNative) anchor.target = '_blank';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  };
 
   // A disabled coupon section must never leave an earlier discount active.
   useEffect(() => {
@@ -715,7 +656,6 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
     }
 
     setIsProcessing(true);
-    setUpiOpenHint('');
     try {
       const startResponse = await fetch(`${API_BASE}/api/create-payment-order`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1039,7 +979,13 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
 
       {/* UPI QR Checkout Modal (scan & pay, live verification) */}
       {famCheckout && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn"
+          style={{
+            paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.75rem))',
+            paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))',
+          }}
+        >
           <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative text-center glass-deep glass-glow">
             <button
               onClick={closeFamCheckout}
@@ -1067,7 +1013,7 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
                     <span>Scan with GPay / PhonePe / Paytm</span>
                   </div>
                   <p className="text-[10px] text-slate-400 text-center leading-relaxed">
-                    Open any UPI app → Scan this QR → Pay
+                    Screenshot this QR → scan it in any UPI app → Pay
                   </p>
                 </>
               ) : (
@@ -1079,27 +1025,24 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
             </div>
 
             <div className="flex flex-col gap-2">
-              {/* Opens the UPI intent — Android shows its app chooser so the
-                  customer picks GPay / PhonePe / Paytm / BHIM and pays. */}
-              <button
-                type="button"
-                onClick={handleOpenUpiApp}
-                className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                Open UPI App
-              </button>
+              {/* Screenshot-and-scan instructions — the QR is on screen, the
+                  customer snapshots it and scans it inside whichever UPI app
+                  they already use (no app-launch intent needed anywhere). */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 text-left space-y-2">
+                <p className="text-[11px] font-black uppercase tracking-wider text-orange-400 text-center">How to Pay</p>
+                {[
+                  'Take a screenshot of the QR code above.',
+                  'Open any UPI app — GPay / PhonePe / Paytm / BHIM.',
+                  'Choose Scan & Pay, then pick the screenshot from your gallery.',
+                  'Complete the payment — your key is delivered automatically.',
+                ].map((step, index) => (
+                  <div key={step} className="flex items-start gap-2.5">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-400 text-[10px] font-black flex items-center justify-center">{index + 1}</span>
+                    <span className="text-[11px] leading-5 text-slate-300">{step}</span>
+                  </div>
+                ))}
+              </div>
 
-              {upiOpenHint && (
-                <p className="text-[11px] font-bold text-center leading-relaxed text-orange-400 flex items-center justify-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{upiOpenHint}</span>
-                </p>
-              )}
-
-              <p className="text-[10px] text-slate-500 text-center leading-relaxed">
-                UPI app not opening? Scan the QR code above with GPay / PhonePe / Paytm.
-              </p>
               <button
                 onClick={closeFamCheckout}
                 className="w-full py-2.5 rounded-xl btn-glass text-slate-400 hover:text-white text-xs font-bold"
@@ -1128,7 +1071,13 @@ export const StoreFront: React.FC<StoreFrontProps> = ({
 
       {/* Free Trial Modal Popup */}
       {freeTrialCardVisible && showTrialModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xl animate-fadeIn"
+          style={{
+            paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.75rem))',
+            paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))',
+          }}
+        >
           <div className={`w-full max-w-lg bg-white/5 border border-white/10 rounded-3xl shadow-2xl relative overflow-hidden glass-deep glass-glow ${claimedTrialResult ? 'flex flex-col h-[min(760px,calc(100dvh-24px))] sm:h-[min(760px,calc(100dvh-40px))]' : 'p-6 sm:p-8'}`}>
             
             <button
