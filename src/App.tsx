@@ -34,8 +34,9 @@ const ADMIN_PANEL_SECTIONS = new Set(['admin', 'admin-login']);
 const CONNECTION_TIMEOUT_MS = 7000;
 const NATIVE_APP_BRAND_NAME = 'Online Shop';
 const WEBSITE_BRAND_NAME = 'Online Shop';
-// Android APK stays an admin-only control panel; the website always opens
-// on the customer Store (Firebase can still hide panels per platform).
+// Native platform flag. The Android app is the CUSTOMER store — it opens on
+// the same screens as the website; only its menu entry for the Admin panel
+// is hidden (the website menu keeps that entry).
 const ADMIN_ONLY_APP = Capacitor.isNativePlatform();
 
 const displayBrandName = (value: string | undefined, fallback = WEBSITE_BRAND_NAME) => {
@@ -47,9 +48,9 @@ type ConnectionStatus = 'checking' | 'online' | 'offline';
 
 export default function App() {
   const isNativeApp = Capacitor.isNativePlatform();
-  // This separate APK is intentionally an admin-only control panel. It shares
-  // the live store database but never exposes the customer Store screens.
-  const initialSection = ADMIN_ONLY_APP ? 'admin-login' : (loadSession() ? 'home' : 'auth');
+  // App and website open identically: signed-in users land on the Store,
+  // signed-out visitors get the Auth page (Sign In / Create Account).
+  const initialSection = loadSession() ? 'home' : 'auth';
   // Navigation State
   const [currentSection, setCurrentSection] = useState<string>(initialSection);
   const [focusPreBooking, setFocusPreBooking] = useState(false);
@@ -81,7 +82,6 @@ export default function App() {
   // admin disables the Auth page, the Store is public (guest checkout) and
   // nobody is ever redirected to Auth.
   const gateSection = useCallback((section: string) => {
-    if (ADMIN_ONLY_APP) return section;
     if (!authPageEnabledRef.current) return section === 'auth' ? 'home' : section;
     if (USER_PANEL_SECTIONS.has(section) && !currentUserRef.current && !isAdminLoggedInRef.current) return 'auth';
     return section;
@@ -495,16 +495,18 @@ export default function App() {
     navigateTo('success');
   };
 
-  // The Android APK is admin-only: the store panel never renders there, so no
-  // app-side panel toggles exist. Website visibility is controlled by the editor.
+  // The Android app IS the customer store — its panels always render there.
+  // Website visibility is controlled by the editor toggle.
   // Auth page (Sign In / Create Account). OFF = the Store is public and
   // checkout asks for an email; ON = login required, account email is used.
   const authPageEnabled = settings.authPageEnabled !== false;
   authPageEnabledRef.current = authPageEnabled;
-  const showUserPanel = ADMIN_ONLY_APP ? false : settings.showUserPanelOnWebsite === true;
+  const showUserPanel = isNativeApp ? true : settings.showUserPanelOnWebsite === true;
   // Website Editor toggle — it only hides the Admin entry from the menu.
   // Exception: with the Auth page OFF the Admin menu entry is the ONLY route
   // to the control panel, so it stays visible — you can never lock yourself out.
+  // In the app the Admin entry is always hidden (showAdminMenu below); the
+  // panel itself stays reachable through the Auth page's admin credentials.
   const showAdminPanelSetting = ADMIN_ONLY_APP ? true : (settings.showAdminPanelOnWebsite !== false || !authPageEnabled);
   // A signed-in admin can ALWAYS open the control panel, even when the toggle
   // is off — otherwise turning it off would blank the page after login.
@@ -545,9 +547,7 @@ export default function App() {
     // The Store has no sign-out option, so logging out of the admin panel
     // returns to the Auth page unless a store account is still signed in.
     // With the Auth page disabled, guests always land on the Store.
-    const destination = ADMIN_ONLY_APP
-      ? 'admin-login'
-      : ((currentUserRef.current && showUserPanel) || !authPageEnabledRef.current ? 'home' : 'auth');
+    const destination = (currentUserRef.current && showUserPanel) || !authPageEnabledRef.current ? 'home' : 'auth';
     currentSectionRef.current = destination;
     setCurrentSection(destination);
   }, [showUserPanel]);
@@ -597,7 +597,7 @@ export default function App() {
   // the 'auth' section (fresh load without a session, stale tab) is sent to
   // the Store before paint so guests never see the login screen.
   useLayoutEffect(() => {
-    if (!isWebsiteSettingsReady || ADMIN_ONLY_APP) return;
+    if (!isWebsiteSettingsReady) return;
     if (authPageEnabled || currentSectionRef.current !== 'auth') return;
     navigationHistoryRef.current = [];
     currentSectionRef.current = 'home';
@@ -644,10 +644,9 @@ export default function App() {
       {/* The public navigation is hidden in maintenance mode so users only see
           the maintenance card; the admin route remains available as usual. */}
       {/* No navbar on the Auth page — it is a full-screen sign-in experience.
-          The native APK renders no public navbar at all (it is the admin
-          control panel), so its menu never lists an "Admin" entry — the
-          website menu keeps that entry. */}
-      {!ADMIN_ONLY_APP && currentSection !== 'auth' && !isMaintenanceScreen && <Navbar
+          The app renders the same public navbar as the website, except its
+          menu never lists an "Admin" entry (the website menu keeps it). */}
+      {currentSection !== 'auth' && !isMaintenanceScreen && <Navbar
         currentSection={currentSection}
         onNavigate={(sec) => {
           if (!showUserPanel && (USER_PANEL_SECTIONS.has(sec) || sec === 'prebooking')) return;
@@ -788,7 +787,7 @@ export default function App() {
 
         {/* Auth page — user sign in / create account + admin credentials.
             Hidden entirely when the admin disables it in the Website Editor. */}
-        {!ADMIN_ONLY_APP && authPageEnabled && currentSection === 'auth' && (
+        {authPageEnabled && currentSection === 'auth' && (
           <AuthPage
             websiteLogoUrl={settings.websiteLogoUrl}
             websiteName={visibleBrandName}
@@ -829,7 +828,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      {!ADMIN_ONLY_APP && showUserPanel && currentSection !== 'auth' && !isMaintenanceScreen && <footer className="glass-footer py-8 text-center text-xs text-slate-500">
+      {showUserPanel && currentSection !== 'auth' && !isMaintenanceScreen && <footer className="glass-footer py-8 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <img
